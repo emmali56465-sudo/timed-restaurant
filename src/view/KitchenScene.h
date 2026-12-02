@@ -1,6 +1,6 @@
 #pragma once
 #include "cocos2d.h"
-#include "core/KitchenMap.h"
+#include "core/GameWorld.h"
 #include <set>
 
 class KitchenScene : public cocos2d::Scene {
@@ -10,8 +10,7 @@ class KitchenScene : public cocos2d::Scene {
   void update(float dt) override;
 
  private:
-  restaurant::Player player_{{4.5f, 4.5f}};
-  restaurant::KitchenMap map_;
+  restaurant::GameWorld world_;
   cocos2d::DrawNode* highlight_ = nullptr;
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::DrawNode* avatar_ = nullptr;

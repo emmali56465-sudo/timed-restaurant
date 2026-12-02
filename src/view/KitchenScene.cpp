@@ -33,7 +33,7 @@ bool KitchenScene::init() {
 
   tileSize_ = Size(width, height);
   using restaurant::StationType;
-  for (const auto& tile : map_.Tiles()) {
+  for (const auto& tile : world_.GetMap().Tiles()) {
     Color4F color(0.33f, 0.30f, 0.27f, 1);
     switch (tile.type) {
       case StationType::kIngredientCrate: color = Color4F(0.32f, 0.60f, 0.34f, 1); break;
@@ -50,7 +50,7 @@ bool KitchenScene::init() {
   floor->addChild(highlight_);
   avatar_ = DrawNode::create();
   floor->addChild(avatar_);
-  const auto bounds = player_.GetBounds();
+  const auto bounds = world_.GetPlayer().GetBounds();
   const auto half = (bounds.max - bounds.min) * 0.5f;
   avatar_->drawSolidRect(Vec2(-half.x * width, -half.y * height),
                          Vec2(half.x * width, half.y * height),
@@ -77,10 +77,10 @@ void KitchenScene::update(float dt) {
   auto pressed = [this](Key a, Key b) { return held_.count(a) || held_.count(b); };
   const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) - pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);
   const float y = pressed(Key::KEY_W, Key::KEY_UP_ARROW) - pressed(Key::KEY_S, Key::KEY_DOWN_ARROW);
-  player_.Move({x, y}, dt, map_.Solids());
-  const auto target = map_.FacingStation(player_);
+  world_.Update({x, y}, dt);
+  const auto target = world_.FacingStation();
   highlight_->setVisible(target != nullptr);
   if (target) highlight_->setPosition(target->pos.x * tileSize_.width, target->pos.y * tileSize_.height);
-  const auto pos = player_.GetPosition();
+  const auto pos = world_.GetPlayer().GetPosition();
   avatar_->setPosition(pos.x * tileSize_.width, pos.y * tileSize_.height);
 }
