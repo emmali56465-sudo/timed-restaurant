@@ -1,0 +1,16 @@
+# 第三方库与素材来源及许可登记表
+
+> 按课程项目说明要求：凡使用第三方库或授权素材，均在此注明来源、用途及许可协议，且第三方源码与团队编写源码分目录存放。
+
+## 1. 第三方库
+
+| 名称 | 版本 | 存放目录 | 用途 | 来源 | 许可协议 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Cocos2d-x | 4.0 | `third_party/cocos2d/` | 2D 游戏渲染、场景管理与事件循环 | https://github.com/cocos2d/cocos2d-x | MIT License |
+| cocos2d-x-3rd-party-libs-bin | `metal-support-22` | `third_party/cocos2d/external/` | Cocos2d-x 4.0 官方预编译第三方依赖 | https://github.com/cocos2d/cocos2d-x-3rd-party-libs-bin | 参见各子库 LICENSE |
+
+## 2. 字体、图片与音效素材
+
+| 文件路径 (`Resources/...`) | 用途 | 来源 / 作者 | 许可协议 |
+| :--- | :--- | :--- | :--- |
+| *(团队后续添加素材时在此逐条补充)* | | | |
