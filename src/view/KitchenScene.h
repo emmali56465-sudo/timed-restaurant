@@ -1,6 +1,6 @@
 #pragma once
 #include "cocos2d.h"
-#include "core/Player.h"
+#include "core/KitchenMap.h"
 #include <set>
 
 class KitchenScene : public cocos2d::Scene {
@@ -11,7 +11,8 @@ class KitchenScene : public cocos2d::Scene {
 
  private:
   restaurant::Player player_{{4.5f, 4.5f}};
-  std::vector<restaurant::Aabb> solids_;
+  restaurant::KitchenMap map_;
+  cocos2d::DrawNode* highlight_ = nullptr;
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::DrawNode* avatar_ = nullptr;
   cocos2d::Size tileSize_;

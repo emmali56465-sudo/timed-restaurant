@@ -7,8 +7,8 @@ bool KitchenScene::init() {
     return false;
   }
 
-  constexpr int columns = 16;
-  constexpr int rows = 9;
+  constexpr int columns = restaurant::KitchenMap::kColumns;
+  constexpr int rows = restaurant::KitchenMap::kRows;
   constexpr float inset = 1.0f;
   const Color4F cream(0.98f, 0.91f, 0.76f, 1.0f);
   const Color4F peach(0.96f, 0.82f, 0.67f, 1.0f);
@@ -32,13 +32,22 @@ bool KitchenScene::init() {
   }
 
   tileSize_ = Size(width, height);
-  solids_ = {{{-1, -1}, {0, rows + 1}}, {{columns, -1}, {columns + 1, rows + 1}},
-             {{0, -1}, {columns, 0}}, {{0, rows}, {columns, rows + 1}},
-             {{8, 3}, {9, 5}}};
-  const auto& counter = solids_.back();
-  floor->drawSolidRect(Vec2(counter.min.x * width, counter.min.y * height),
-                       Vec2(counter.max.x * width, counter.max.y * height),
-                       Color4F(0.38f, 0.44f, 0.39f, 1));
+  using restaurant::StationType;
+  for (const auto& tile : map_.Tiles()) {
+    Color4F color(0.33f, 0.30f, 0.27f, 1);
+    switch (tile.type) {
+      case StationType::kIngredientCrate: color = Color4F(0.32f, 0.60f, 0.34f, 1); break;
+      case StationType::kChoppingBoard: color = Color4F(0.67f, 0.41f, 0.24f, 1); break;
+      case StationType::kPlateDispenser: color = Color4F(0.50f, 0.67f, 0.78f, 1); break;
+      case StationType::kServingWindow: color = Color4F(0.77f, 0.39f, 0.34f, 1); break;
+      default: break;
+    }
+    Vec2 corner(tile.pos.x * width, tile.pos.y * height);
+    floor->drawSolidRect(corner, corner + Vec2(width, height), color);
+  }
+  highlight_ = DrawNode::create();
+  highlight_->drawRect(Vec2(2, 2), Vec2(width - 2, height - 2), Color4F::YELLOW);
+  floor->addChild(highlight_);
   avatar_ = DrawNode::create();
   floor->addChild(avatar_);
   const auto bounds = player_.GetBounds();
@@ -68,7 +77,10 @@ void KitchenScene::update(float dt) {
   auto pressed = [this](Key a, Key b) { return held_.count(a) || held_.count(b); };
   const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) - pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);
   const float y = pressed(Key::KEY_W, Key::KEY_UP_ARROW) - pressed(Key::KEY_S, Key::KEY_DOWN_ARROW);
-  player_.Move({x, y}, dt, solids_);
+  player_.Move({x, y}, dt, map_.Solids());
+  const auto target = map_.FacingStation(player_);
+  highlight_->setVisible(target != nullptr);
+  if (target) highlight_->setPosition(target->pos.x * tileSize_.width, target->pos.y * tileSize_.height);
   const auto pos = player_.GetPosition();
   avatar_->setPosition(pos.x * tileSize_.width, pos.y * tileSize_.height);
 }
