@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/Item.h"
+#include "core/Station.h"
 #include "core/Types.h"
 
 namespace {
@@ -128,6 +129,158 @@ void TestPlateOperationsAndPolymorphism() {
   ExpectTrue(!plate.HasBurnt(), "Cleared plate should no longer have burnt food");
 }
 
+void TestPhase1StationsWorkflow() {
+  using restaurant::ChoppingBoard;
+  using restaurant::Counter;
+  using restaurant::EventType;
+  using restaurant::GameEvent;
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientCrate;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::Item;
+  using restaurant::ItemCategory;
+  using restaurant::Plate;
+  using restaurant::PlateDispenser;
+  using restaurant::ServeResult;
+  using restaurant::ServingWindow;
+
+  GameEventBus bus;
+  std::vector<GameEvent> events;
+  bus.Subscribe([&events](const GameEvent& e) { events.push_back(e); });
+
+  IngredientCrate lettuce_crate({0, 0}, IngredientType::kLettuce);
+  ChoppingBoard board({1, 0}, 2.0f);
+  Counter counter({2, 0});
+  PlateDispenser dispenser({3, 0}, 2);
+
+  int served_score = 0;
+  ServingWindow window(
+      {4, 0},
+      [&](const Plate& plate) -> ServeResult {
+        if (plate.HasBurnt()) {
+          return ServeResult::kBurntOrInvalid;
+        }
+        const auto specs = plate.GetSpecs();
+        if (specs.size() == 1 &&
+            specs[0].type == IngredientType::kLettuce &&
+            specs[0].state == IngredientState::kChopped) {
+          served_score += 100;
+          bus.Emit({EventType::kOrderCompleted, "Served!", 100, {4, 0}});
+          return ServeResult::kSuccess;
+        }
+        return ServeResult::kWrongOrder;
+      },
+      [&]() { dispenser.ReturnPlate(); });
+
+  std::unique_ptr<Item> hand;
+
+  // 1. 取生菜
+  ExpectTrue(lettuce_crate.Interact(hand, bus), "Should take lettuce from crate");
+  ExpectTrue(hand != nullptr && hand->GetCategory() == ItemCategory::kIngredient,
+             "Hand should hold an ingredient");
+
+  // 2. 放上切菜板并切配（1.0s 进度 50%，再 1.0s 切好）
+  ExpectTrue(board.Interact(hand, bus), "Should place raw lettuce on chopping board");
+  ExpectTrue(hand == nullptr && board.IsOccupied(), "Board should hold the lettuce");
+  ExpectTrue(board.Action(1.0f, bus), "Chopping progress should advance");
+  ExpectTrue(board.GetProgress().has_value() && *board.GetProgress() > 0.49f &&
+                 *board.GetProgress() < 0.51f,
+             "Chopping progress should be ~50%");
+  ExpectTrue(board.Action(1.0f, bus), "Chopping should complete at 2.0s");
+  ExpectTrue(!board.GetProgress().has_value(),
+             "Progress should clear after chopping completes");
+
+  // 3. 拿盘子并直接从切菜板装盘
+  ExpectTrue(dispenser.Interact(hand, bus), "Should take a clean plate");
+  ExpectTrue(dispenser.GetAvailablePlates() == 1, "Remaining plates should be 1");
+  ExpectTrue(board.Interact(hand, bus), "Should plate chopped lettuce from board");
+  ExpectTrue(!board.IsOccupied(), "Board should be empty after plating");
+
+  // 4. 在台面上放盘再取回
+  ExpectTrue(counter.Interact(hand, bus), "Should place plate on counter");
+  ExpectTrue(hand == nullptr && counter.IsOccupied(), "Counter should hold plate");
+  ExpectTrue(counter.Interact(hand, bus), "Should pick plate back up");
+
+  // 5. 送往出餐口交付并验证盘子回收与加分
+  ExpectTrue(window.Interact(hand, bus), "ServingWindow should accept plated dish");
+  ExpectTrue(hand == nullptr, "Hand should be empty after serving");
+  ExpectTrue(served_score == 100, "Serving chopped lettuce should award 100 score");
+  ExpectTrue(dispenser.GetAvailablePlates() == 2,
+             "Served plate should be returned to PlateDispenser");
+
+  // 6. 非法操作反馈：空手交餐
+  const std::size_t before_events = events.size();
+  ExpectTrue(!window.Interact(hand, bus), "Cannot serve empty-handed");
+  ExpectTrue(events.size() == before_events + 1 &&
+                 events.back().type == EventType::kFeedbackWarning,
+             "Empty-handed serve should emit warning feedback");
+}
+
+void TestStoveCookingBurningAndTrashBin() {
+  using restaurant::EventType;
+  using restaurant::GameEvent;
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::Item;
+  using restaurant::Plate;
+  using restaurant::Stove;
+  using restaurant::TrashBin;
+
+  GameEventBus bus;
+  std::vector<GameEvent> events;
+  bus.Subscribe([&events](const GameEvent& e) { events.push_back(e); });
+
+  Stove stove({0, 1}, 4.0f, 5.0f);
+  TrashBin trash({1, 1});
+
+  // 生牛肉不能直接上灶台
+  std::unique_ptr<Item> hand =
+      std::make_unique<Ingredient>(IngredientType::kBeef, IngredientState::kRaw);
+  ExpectTrue(!stove.Interact(hand, bus), "Raw beef cannot be placed on stove");
+  ExpectTrue(hand != nullptr, "Rejected raw beef should remain in hand");
+
+  // 切好牛肉上灶台
+  static_cast<Ingredient*>(hand.get())->Chop();
+  ExpectTrue(stove.Interact(hand, bus), "Chopped beef should be placed on stove");
+  ExpectTrue(!stove.IsBurningWarning(), "Cooking beef should not warn yet");
+
+  // 加热 2 秒 -> 进度 50%
+  stove.Update(2.0f, bus);
+  ExpectTrue(stove.GetProgress().has_value() && *stove.GetProgress() > 0.49f &&
+                 *stove.GetProgress() < 0.51f,
+             "Stove cooking progress should be 50% at 2s");
+
+  // 再加热 2 秒 -> 变为熟肉并进入烧焦警告态
+  stove.Update(2.0f, bus);
+  ExpectTrue(stove.IsBurningWarning(), "Cooked beef on stove should trigger warning");
+  ExpectTrue(static_cast<const Ingredient*>(stove.GetItem())->GetState() ==
+                 IngredientState::kCooked,
+             "Beef should be kCooked at 4s");
+
+  // 未及时取出，再过 5 秒 -> 烧焦并触发 kItemBurnt 事件
+  stove.Update(5.0f, bus);
+  ExpectTrue(static_cast<const Ingredient*>(stove.GetItem())->IsBurnt(),
+             "Beef left on stove past grace period should burn");
+  ExpectTrue(!events.empty() && events.back().type == EventType::kItemBurnt,
+             "Burning should emit kItemBurnt event");
+
+  // 用餐盘装走烧焦物，再倒进垃圾桶（保留干净餐盘）
+  std::unique_ptr<Item> plate_hand = std::make_unique<Plate>();
+  ExpectTrue(stove.Interact(plate_hand, bus), "Plate can pick up burnt beef");
+  ExpectTrue(!stove.IsOccupied(), "Stove should be empty after clearing burnt beef");
+  ExpectTrue(static_cast<Plate*>(plate_hand.get())->HasBurnt(),
+             "Plate should contain burnt beef");
+
+  ExpectTrue(trash.Interact(plate_hand, bus), "TrashBin should empty dirty plate");
+  ExpectTrue(plate_hand != nullptr &&
+                 static_cast<Plate*>(plate_hand.get())->IsEmpty(),
+             "TrashBin should keep the clean empty plate in hand");
+}
+
 }  // namespace
 
 int main() {
@@ -135,6 +288,8 @@ int main() {
   TestEventBusPubSub();
   TestIngredientStateTransitions();
   TestPlateOperationsAndPolymorphism();
+  TestPhase1StationsWorkflow();
+  TestStoveCookingBurningAndTrashBin();
 
   if (g_failed_checks == 0) {
     std::cout << "[PASS] All core logic tests passed.\n";
