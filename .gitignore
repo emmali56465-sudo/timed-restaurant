@@ -1,0 +1,26 @@
+# Build directories
+build/
+build-*/
+cmake-build-*/
+mac-build/
+win-build/
+out/
+
+# Third-party engine binaries & downloaded archives (install via README instructions)
+third_party/cocos2d/
+
+# Course assignment PDF (keep local only)
+2026年程序设计范式期末项目说明(2).pdf
+
+# IDE & OS files
+.DS_Store
+.vscode/
+.idea/
+*.xcodeproj/
+*.xcworkspace/
+*.user
+*.suo
+*.vcxproj*
+*.sln
+*.filters
+*.log
