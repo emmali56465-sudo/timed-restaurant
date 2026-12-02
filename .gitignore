@@ -24,3 +24,5 @@ third_party/cocos2d/
 *.sln
 *.filters
 *.log
+/.vs
+/CMakeSettings.json
