@@ -1,5 +1,5 @@
 #include "view/MenuScene.h"
-#include "view/KitchenScene.h"
+#include "view/GameScene.h"
 
 USING_NS_CC;
 
@@ -34,7 +34,7 @@ bool MenuScene::init() {
   auto* keyboard_listener = EventListenerKeyboard::create();
   keyboard_listener->onKeyReleased = [](EventKeyboard::KeyCode key_code, Event*) {
     if (key_code == EventKeyboard::KeyCode::KEY_ENTER) {
-      Director::getInstance()->pushScene(KitchenScene::create());
+      Director::getInstance()->pushScene(GameScene::create());
     } else if (key_code == EventKeyboard::KeyCode::KEY_ESCAPE) {
       Director::getInstance()->end();
     }

@@ -1,8 +1,8 @@
-#include "view/KitchenScene.h"
+#include "view/GameScene.h"
 
 USING_NS_CC;
 
-bool KitchenScene::init() {
+bool GameScene::init() {
   if (!Scene::init()) {
     return false;
   }
@@ -72,7 +72,7 @@ bool KitchenScene::init() {
   return true;
 }
 
-void KitchenScene::update(float dt) {
+void GameScene::update(float dt) {
   using Key = EventKeyboard::KeyCode;
   auto pressed = [this](Key a, Key b) { return held_.count(a) || held_.count(b); };
   const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) - pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);

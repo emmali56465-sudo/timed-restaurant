@@ -81,7 +81,7 @@ if(BUILD_GAME)
         )
     endif()
 
-    add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE} "src/view/KitchenScene.cpp")
+    add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE} "src/view/GameScene.cpp")
     target_link_libraries(${APP_NAME} cocos2d restaurant_core)
     target_include_directories(${APP_NAME}
         PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"

@@ -3,9 +3,9 @@
 #include "core/GameWorld.h"
 #include <set>
 
-class KitchenScene : public cocos2d::Scene {
+class GameScene : public cocos2d::Scene {
  public:
-  CREATE_FUNC(KitchenScene);
+  CREATE_FUNC(GameScene);
   bool init() override;
   void update(float dt) override;
 
