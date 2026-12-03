@@ -1,4 +1,5 @@
 #include "view/MenuScene.h"
+#include "view/GameScene.h"
 
 USING_NS_CC;
 
@@ -23,7 +24,7 @@ bool MenuScene::init() {
   this->addChild(title, 1);
 
   auto* subtitle = Label::createWithSystemFont(
-      "Cocos2d-x 4.0 Environment Ready! (Press ESC to exit)", "Helvetica", 24);
+      "Enter: kitchen    Esc: exit", "Helvetica", 24);
   subtitle->setPosition(
       Vec2(origin.x + visible_size.width * 0.5f,
            origin.y + visible_size.height * 0.45f));
@@ -31,8 +32,10 @@ bool MenuScene::init() {
   this->addChild(subtitle, 1);
 
   auto* keyboard_listener = EventListenerKeyboard::create();
-  keyboard_listener->onKeyPressed = [](EventKeyboard::KeyCode key_code, Event*) {
-    if (key_code == EventKeyboard::KeyCode::KEY_ESCAPE) {
+  keyboard_listener->onKeyReleased = [](EventKeyboard::KeyCode key_code, Event*) {
+    if (key_code == EventKeyboard::KeyCode::KEY_ENTER) {
+      Director::getInstance()->pushScene(GameScene::create());
+    } else if (key_code == EventKeyboard::KeyCode::KEY_ESCAPE) {
       Director::getInstance()->end();
     }
   };
