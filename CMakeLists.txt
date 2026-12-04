@@ -24,8 +24,20 @@ endif()
 
 if(CORE_SOURCES)
     target_include_directories(restaurant_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_features(restaurant_core PUBLIC cxx_std_17)
+    if(MSVC)
+        target_compile_options(restaurant_core PUBLIC /std:c++17)
+    else()
+        target_compile_options(restaurant_core PUBLIC -std=c++17)
+    endif()
 else()
     target_include_directories(restaurant_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_features(restaurant_core INTERFACE cxx_std_17)
+    if(MSVC)
+        target_compile_options(restaurant_core INTERFACE /std:c++17)
+    else()
+        target_compile_options(restaurant_core INTERFACE -std=c++17)
+    endif()
 endif()
 
 # ==============================================================================
@@ -35,6 +47,7 @@ if(BUILD_GAME)
     if(NOT DEFINED COCOS2DX_ROOT_PATH)
         set(COCOS2DX_ROOT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cocos2d")
     endif()
+
 
     if(NOT EXISTS "${COCOS2DX_ROOT_PATH}/cocos/CMakeLists.txt")
         message(FATAL_ERROR
@@ -61,10 +74,13 @@ if(BUILD_GAME)
     set(GAME_HEADER
         src/view/AppDelegate.h
         src/view/MenuScene.h
+        src/view/HudLayer.h
     )
     set(GAME_SOURCE
         src/view/AppDelegate.cpp
         src/view/MenuScene.cpp
+        src/view/GameScene.cpp
+        src/view/HudLayer.cpp
     )
 
     if(APPLE AND MACOSX)
@@ -74,20 +90,28 @@ if(BUILD_GAME)
             ${APP_UI_RES}
             ${common_res_files}
         )
-    elseif(WINDOWS)
-        list(APPEND GAME_SOURCE
-            proj.win32/main.cpp
-            ${common_res_files}
-        )
-    endif()
-
-    add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE} "src/view/GameScene.cpp")
-    target_link_libraries(${APP_NAME} cocos2d restaurant_core)
-    target_include_directories(${APP_NAME}
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/view"
-        PRIVATE "${COCOS2DX_ROOT_PATH}/cocos/audio/include/"
+   elseif(WINDOWS)
+    list(APPEND GAME_SOURCE
+        proj.win32/main.cpp
+        ${common_res_files}
     )
+endif()
+
+# 加上这一行，防止 winsock.h 和 winsock2.h 冲突
+add_compile_definitions(WIN32_LEAN_AND_MEAN)
+
+# 生成可执行文件
+add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE})
+
+# 链接引擎、你写的核心逻辑库，以及网络库
+target_link_libraries(${APP_NAME} cocos2d restaurant_core $<$<PLATFORM_ID:Windows>:ws2_32>)
+
+# 包含必要的头文件路径
+target_include_directories(${APP_NAME}
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/view"
+    PRIVATE "${COCOS2DX_ROOT_PATH}/cocos/audio/include/"
+)
 
     setup_cocos_app_config(${APP_NAME})
     if(APPLE AND MACOSX)
@@ -101,6 +125,10 @@ if(BUILD_GAME)
         cocos_copy_target_res(${APP_NAME} LINK_TO ${APP_RES_DIR} FOLDERS "${GAME_RES_FOLDER}")
     endif()
 endif()
+
+
+    # 关闭预编译头，解决 precheader.pch 找不到的报错
+    set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
 
 # ==============================================================================
 # 3. Unit Tests (Pure C++, runs without graphics window)

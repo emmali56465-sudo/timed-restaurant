@@ -55,12 +55,19 @@ bool GameScene::init() {
   avatar_->drawSolidRect(Vec2(-half.x * width, -half.y * height),
                          Vec2(half.x * width, half.y * height),
                          Color4F(0.18f, 0.42f, 0.66f, 1));
+  hud_ = HudLayer::create();
+  addChild(hud_, 2);
+  hud_->SetHint("Order: chopped lettuce | Space: interact | Hold E: chop | Esc: menu");
   update(0);
   scheduleUpdate();
 
   auto* keyboard = EventListenerKeyboard::create();
   keyboard->onKeyPressed = [this](EventKeyboard::KeyCode key, Event*) {
-    held_.insert(key);
+    if (held_.insert(key).second && key == EventKeyboard::KeyCode::KEY_SPACE) {
+      world_.Interact();
+      hud_->SetScore(world_.GetScore());
+      hud_->SetHint("Order: chopped lettuce | Holding: " + world_.HeldName() + " | Hold E: chop");
+    }
   };
   keyboard->onKeyReleased = [this](EventKeyboard::KeyCode key, Event*) {
     held_.erase(key);
@@ -78,6 +85,7 @@ void GameScene::update(float dt) {
   const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) - pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);
   const float y = pressed(Key::KEY_W, Key::KEY_UP_ARROW) - pressed(Key::KEY_S, Key::KEY_DOWN_ARROW);
   world_.Update({x, y}, dt);
+  if (pressed(Key::KEY_E, Key::KEY_K)) world_.Chop(dt);
   const auto target = world_.FacingStation();
   highlight_->setVisible(target != nullptr);
   if (target) highlight_->setPosition(target->pos.x * tileSize_.width, target->pos.y * tileSize_.height);
