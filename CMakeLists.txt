@@ -79,6 +79,7 @@ if(BUILD_GAME)
     set(GAME_SOURCE
         src/view/AppDelegate.cpp
         src/view/MenuScene.cpp
+        src/view/GameScene.cpp
         src/view/HudLayer.cpp
     )
 
@@ -103,7 +104,7 @@ add_compile_definitions(WIN32_LEAN_AND_MEAN)
 add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE})
 
 # 链接引擎、你写的核心逻辑库，以及网络库
-target_link_libraries(${APP_NAME} cocos2d restaurant_core ws2_32)
+target_link_libraries(${APP_NAME} cocos2d restaurant_core $<$<PLATFORM_ID:Windows>:ws2_32>)
 
 # 包含必要的头文件路径
 target_include_directories(${APP_NAME}

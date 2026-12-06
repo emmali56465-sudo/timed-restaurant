@@ -1,3 +1,4 @@
+#include "core/GameWorld.h"
 #include <iostream>
 #include <memory>
 #include <string>
@@ -283,7 +284,26 @@ void TestStoveCookingBurningAndTrashBin() {
 
 }  // namespace
 
+void TestGameWorldDelivery() {
+  restaurant::GameWorld world;
+  // Walk along the open aisle and turn north to interact at each station.
+  auto approach = [&](float x) {
+    const auto pos = world.GetPlayer().GetPosition();
+    world.Update({0, -1}, (pos.y - 4.5f) / 3.0f);
+    world.Update({x > pos.x ? 1.0f : -1.0f, 0}, std::abs(x - pos.x) / 3.0f);
+    world.Update({0, 1}, 1.0f);
+  };
+  approach(3.5f); world.Interact();
+  approach(6.5f); world.Interact(); world.Chop(2.1f);
+  approach(9.5f); world.Interact();
+  approach(6.5f); world.Interact();
+  approach(12.5f); world.Interact();
+  ExpectTrue(world.GetScore() == 10, "One chopped lettuce plate earns ten points");
+  world.Interact();
+  ExpectTrue(world.GetScore() == 10, "Empty hands cannot score twice");
+}
 int main() {
+  TestGameWorldDelivery();
   TestGridPosAndSpecOperators();
   TestEventBusPubSub();
   TestIngredientStateTransitions();

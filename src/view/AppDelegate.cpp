@@ -1,6 +1,7 @@
 #include "view/AppDelegate.h"
 
 #include "view/MenuScene.h"
+#include "view/GameScene.h"
 
 USING_NS_CC;
 
@@ -30,7 +31,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
                                   kDesignResolutionSize.height,
                                   ResolutionPolicy::SHOW_ALL);
 
-  auto* scene = MenuScene::createScene();
+  auto* scene = MenuScene::createScene(GameScene::createScene);
   director->runWithScene(scene);
   return true;
 }

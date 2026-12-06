@@ -81,7 +81,7 @@ void MenuScene::OnStartGame(Ref*) {
 
   auto* next_scene = start_game_factory_();
   if (next_scene) {
-    Director::getInstance()->replaceScene(next_scene);
+    Director::getInstance()->pushScene(next_scene);
   }
 }
 
