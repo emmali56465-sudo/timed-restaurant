@@ -79,12 +79,18 @@ if(BUILD_GAME)
 
     set(GAME_HEADER
         src/view/AppDelegate.h
+        src/view/LevelCatalog.h
+        src/view/LevelSelectScene.h
         src/view/MenuScene.h
+        src/view/ResultScene.h
+        src/view/GameScene.h
         src/view/HudLayer.h
     )
     set(GAME_SOURCE
         src/view/AppDelegate.cpp
+        src/view/LevelSelectScene.cpp
         src/view/MenuScene.cpp
+        src/view/ResultScene.cpp
         src/view/GameScene.cpp
         src/view/HudLayer.cpp
     )

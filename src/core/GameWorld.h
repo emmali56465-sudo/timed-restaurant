@@ -61,6 +61,7 @@ class GameWorld {
   std::string HeldName() const { return held_ ? held_->GetDisplayName() : "empty"; }
   const Player& GetPlayer() const { return player_; }
   const KitchenMap& GetMap() const { return map_; }
+  GameEventBus& GetEventBus() { return events_; }
   const MapTile* FacingStation() const;
 
  private:

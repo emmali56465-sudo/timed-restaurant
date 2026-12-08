@@ -8,13 +8,10 @@
 #include "core/GameWorld.h"
 #include "view/HudLayer.h"
 
-// 游戏主场景（成员 B 负责）。
-// 职责：把 GameWorld 的状态画出来，并把键盘输入转成世界操作。
-// 所有规则判定都在 core 层，这里只做表现。
+// 游戏主场景：以 GameWorld 为唯一规则与时序来源。
+// GameScene 只负责渲染世界状态、转发输入，以及衔接选关/暂停/结算流程。
 class GameScene : public cocos2d::Scene {
  public:
-  // 无参版本供 MenuScene 的场景工厂直接使用（默认关卡 1）；
-  // 关卡选择由 createLevelScene(level) 提供，供 LevelSelectScene 调用。
   static cocos2d::Scene* createScene();
   static cocos2d::Scene* createLevelScene(restaurant::LevelId level);
 
@@ -27,7 +24,11 @@ class GameScene : public cocos2d::Scene {
   void BuildStations();
   void RefreshDynamicLayer();
   void UpdateHud();
+  void SetPaused(bool paused);
   void TogglePause();
+  void RestartLevel();
+  void ReturnToLevelSelect();
+  void FinishLevel();
 
   std::unique_ptr<restaurant::GameWorld> world_;
   restaurant::LevelId level_ = restaurant::LevelId::kStreetKitchen;
@@ -37,10 +38,11 @@ class GameScene : public cocos2d::Scene {
   cocos2d::DrawNode* dynamic_layer_ = nullptr;
   cocos2d::DrawNode* highlight_ = nullptr;
   cocos2d::DrawNode* avatar_ = nullptr;
-  cocos2d::Label* pause_label_ = nullptr;
   std::vector<cocos2d::Label*> item_labels_;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::Size tile_size_;
   float blink_ = 0.0f;
+  bool finish_requested_ = false;
+  bool result_shown_ = false;
 };
