@@ -97,16 +97,16 @@ if(BUILD_GAME)
     )
 endif()
 
-# ¼ÓÉÏÕâÒ»ĞĞ£¬·ÀÖ¹ winsock.h ºÍ winsock2.h ³åÍ»
+# åŠ ä¸Šè¿™ä¸€è¡Œï¼Œé˜²æ­¢ winsock.h å’Œ winsock2.h å†²çª
 add_compile_definitions(WIN32_LEAN_AND_MEAN)
 
-# Éú³É¿ÉÖ´ĞĞÎÄ¼ş
+# ç”Ÿæˆå¯æ‰§è¡Œæ–‡ä»¶
 add_executable(${APP_NAME} ${GAME_HEADER} ${GAME_SOURCE})
 
-# Á´½ÓÒıÇæ¡¢ÄãĞ´µÄºËĞÄÂß¼­¿â£¬ÒÔ¼°ÍøÂç¿â
+# é“¾æ¥å¼•æ“ã€ä½ å†™çš„æ ¸å¿ƒé€»è¾‘åº“ï¼Œä»¥åŠç½‘ç»œåº“
 target_link_libraries(${APP_NAME} cocos2d restaurant_core $<$<PLATFORM_ID:Windows>:ws2_32>)
 
-# °üº¬±ØÒªµÄÍ·ÎÄ¼şÂ·¾¶
+# åŒ…å«å¿…è¦çš„å¤´æ–‡ä»¶è·¯å¾„
 target_include_directories(${APP_NAME}
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/view"
@@ -127,7 +127,7 @@ target_include_directories(${APP_NAME}
 endif()
 
 
-    # ¹Ø±ÕÔ¤±àÒëÍ·£¬½â¾ö precheader.pch ÕÒ²»µ½µÄ±¨´í
+    # å…³é—­é¢„ç¼–è¯‘å¤´ï¼Œè§£å†³ precheader.pch æ‰¾ä¸åˆ°çš„æŠ¥é”™
     set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
 
 # ==============================================================================
