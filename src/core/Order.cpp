@@ -1,0 +1,160 @@
+#include "core/Order.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace restaurant {
+
+OrderManager::OrderManager(const RecipeBook& recipe_book,
+                           std::vector<RecipeId> allowed_recipes,
+                           std::size_t max_active_orders, float spawn_interval)
+    : recipe_book_(recipe_book),
+      allowed_recipes_(std::move(allowed_recipes)),
+      max_active_orders_(max_active_orders),
+      spawn_interval_(spawn_interval) {
+  if (allowed_recipes_.empty()) {
+    allowed_recipes_.push_back(RecipeId::kGardenSalad);
+  }
+}
+
+void OrderManager::Reset() {
+  active_orders_.clear();
+  spawn_elapsed_ = 0.0f;
+  next_order_id_ = 1;
+  next_recipe_index_ = 0;
+  total_score_ = 0;
+  completed_count_ = 0;
+  expired_count_ = 0;
+  wrong_serve_count_ = 0;
+}
+
+bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus) {
+  if (active_orders_.size() >= max_active_orders_) {
+    return false;
+  }
+
+  const Recipe* recipe = recipe_book_.FindById(recipe_id);
+  const float duration = recipe ? recipe->order_duration : 45.0f;
+  const std::string dish_name = recipe ? recipe->name : ToString(recipe_id);
+
+  Order order;
+  order.order_id = next_order_id_++;
+  order.recipe_id = recipe_id;
+  order.total_time = duration;
+  order.remaining_time = duration;
+  active_orders_.push_back(order);
+
+  event_bus.Emit({EventType::kOrderSpawned, "New order: " + dish_name,
+                  order.order_id, {0, 0}});
+  return true;
+}
+
+void OrderManager::Update(float dt, GameEventBus& event_bus) {
+  if (dt <= 0.0f) {
+    return;
+  }
+
+  // 1. 推进每张订单的独立倒计时，收集并移除已超时订单
+  for (auto& order : active_orders_) {
+    order.remaining_time -= dt;
+  }
+
+  auto expired_begin =
+      std::remove_if(active_orders_.begin(), active_orders_.end(),
+                     [&](const Order& order) {
+                       if (!order.IsExpired()) {
+                         return false;
+                       }
+                       ++expired_count_;
+                       const Recipe* recipe =
+                           recipe_book_.FindById(order.recipe_id);
+                       const std::string name =
+                           recipe ? recipe->name : ToString(order.recipe_id);
+                       event_bus.Emit({EventType::kOrderExpired,
+                                       "Order expired: " + name, order.order_id,
+                                       {0, 0}});
+                       return true;
+                     });
+  active_orders_.erase(expired_begin, active_orders_.end());
+
+  // 2. 按间隔补充新订单；若当前一张订单都没有，则立即补充 1 张避免冷场
+  if (active_orders_.empty()) {
+    SpawnOrder(PickNextRecipe(), event_bus);
+    spawn_elapsed_ = 0.0f;
+    return;
+  }
+
+  if (active_orders_.size() < max_active_orders_) {
+    spawn_elapsed_ += dt;
+    while (spawn_elapsed_ >= spawn_interval_ &&
+           active_orders_.size() < max_active_orders_) {
+      spawn_elapsed_ -= spawn_interval_;
+      SpawnOrder(PickNextRecipe(), event_bus);
+    }
+  } else {
+    spawn_elapsed_ = 0.0f;
+  }
+}
+
+OrderServeOutcome OrderManager::TryServe(const Plate& plate,
+                                         GameEventBus& event_bus) {
+  if (plate.IsEmpty()) {
+    return {ServeResult::kEmptyOrNotPlate, 0, std::nullopt, std::nullopt};
+  }
+
+  if (plate.HasBurnt()) {
+    ++wrong_serve_count_;
+    return {ServeResult::kBurntOrInvalid, 0, std::nullopt, std::nullopt};
+  }
+
+  const auto matched_recipe = recipe_book_.Match(plate);
+  if (!matched_recipe.has_value()) {
+    ++wrong_serve_count_;
+    return {ServeResult::kBurntOrInvalid, 0, std::nullopt, std::nullopt};
+  }
+
+  // 在所有未超时的同菜品订单中，选择剩余时间最短（最紧急）的一张
+  auto best_it = active_orders_.end();
+  for (auto it = active_orders_.begin(); it != active_orders_.end(); ++it) {
+    if (it->recipe_id != *matched_recipe || it->IsExpired()) {
+      continue;
+    }
+    if (best_it == active_orders_.end() ||
+        it->remaining_time < best_it->remaining_time) {
+      best_it = it;
+    }
+  }
+
+  if (best_it == active_orders_.end()) {
+    ++wrong_serve_count_;
+    return {ServeResult::kWrongOrder, 0, matched_recipe, std::nullopt};
+  }
+
+  const Recipe* recipe = recipe_book_.FindById(*matched_recipe);
+  const int base_score = recipe ? recipe->base_score : 100;
+  const int time_tip =
+      static_cast<int>(best_it->GetTimeRatio() * kMaxTimeTipBonus);
+  const int score_delta = base_score + time_tip;
+  const int completed_id = best_it->order_id;
+  const std::string dish_name =
+      recipe ? recipe->name : ToString(*matched_recipe);
+
+  active_orders_.erase(best_it);
+  total_score_ += score_delta;
+  ++completed_count_;
+
+  event_bus.Emit({EventType::kOrderCompleted,
+                  "Served " + dish_name + " (+" + std::to_string(score_delta) +
+                      ")",
+                  score_delta,
+                  {0, 0}});
+  return {ServeResult::kSuccess, score_delta, matched_recipe, completed_id};
+}
+
+RecipeId OrderManager::PickNextRecipe() {
+  const RecipeId id = allowed_recipes_[next_recipe_index_];
+  next_recipe_index_ = (next_recipe_index_ + 1) % allowed_recipes_.size();
+  return id;
+}
+
+}  // namespace restaurant

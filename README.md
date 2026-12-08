@@ -1,32 +1,32 @@
-# ÏŞÊ±²ÍÌü (Timed Restaurant)
+# é™æ—¶é¤å… (Timed Restaurant)
 
-2026 Äê¡¶³ÌĞòÉè¼Æ·¶Ê½¡·ÆÚÄ©ÏîÄ¿ ¡ª Ñ¡Ìâ¶ş£¨²Î¿¼¡¶ºúÄÖ³ø·¿¡·£©£¬»ùÓÚ **C++17** Óë **Cocos2d-x 4.0** ¿ª·¢¡£
+2026 å¹´ã€Šç¨‹åºè®¾è®¡èŒƒå¼ã€‹æœŸæœ«é¡¹ç›® â€” é€‰é¢˜äºŒï¼ˆå‚è€ƒã€Šèƒ¡é—¹å¨æˆ¿ã€‹ï¼‰ï¼ŒåŸºäº **C++17** ä¸ **Cocos2d-x 4.0** å¼€å‘ã€‚
 
-## ÎÄµµË÷Òı
-- ¼Ü¹¹ÓëÍæ·¨Éè¼Æ£º[docs/design_plan.md](docs/design_plan.md)
-- ÈıÈËÍÅ¶Ó·Ö¹¤ÓëĞ­×÷¹æ·¶£º[docs/team_plan.md](docs/team_plan.md)
-
----
-
-## ¿ª·¢»·¾³ÓëÒÀÀµ
-- **C++ ±ê×¼**£ºC++17
-- **ÓÎÏ·ÒıÇæ**£ºCocos2d-x 4.0£¨MIT License£¬Ô´ÂëÓëµÚÈı·½ÒÀÀµµ¥¶À´æ·ÅÓÚ `third_party/cocos2d/`£¬²»ÄÉÈë Git Ô´Âë×·×Ù£©
-- **¹¹½¨¹¤¾ß**£ºCMake >= 3.16¡¢Ninja£¨macOS ÍÆ¼ö£©»ò Visual Studio 2022£¨Windows£©
-- **macOS**£ºXcode Command Line Tools£¨Apple Silicon ĞèÍ¨¹ı Rosetta 2 ÒÔ `x86_64` ¼Ü¹¹¹¹½¨ÒÔÆ¥Åä Cocos2d-x 4.0 Ô¤±àÒë¿â£©
-- **Windows**£ºVisual Studio 2019/2022£¨¹´Ñ¡¡°Ê¹ÓÃ C++ µÄ×ÀÃæ¿ª·¢¡±£©
+## æ–‡æ¡£ç´¢å¼•
+- æ¶æ„ä¸ç©æ³•è®¾è®¡ï¼š[docs/design_plan.md](docs/design_plan.md)
+- ä¸‰äººå›¢é˜Ÿåˆ†å·¥ä¸åä½œè§„èŒƒï¼š[docs/team_plan.md](docs/team_plan.md)
 
 ---
 
-## »ñÈ¡ Cocos2d-x 4.0£¨Ê×´ÎÅäÖÃ£©
+## å¼€å‘ç¯å¢ƒä¸ä¾èµ–
+- **C++ æ ‡å‡†**ï¼šC++17
+- **æ¸¸æˆå¼•æ“**ï¼šCocos2d-x 4.0ï¼ˆMIT Licenseï¼Œæºç ä¸ç¬¬ä¸‰æ–¹ä¾èµ–å•ç‹¬å­˜æ”¾äº `third_party/cocos2d/`ï¼Œä¸çº³å…¥ Git æºç è¿½è¸ªï¼‰
+- **æ„å»ºå·¥å…·**ï¼šCMake >= 3.16ã€Ninjaï¼ˆmacOS æ¨èï¼‰æˆ– Visual Studio 2022ï¼ˆWindowsï¼‰
+- **macOS**ï¼šXcode Command Line Toolsï¼ˆApple Silicon éœ€é€šè¿‡ Rosetta 2 ä»¥ `x86_64` æ¶æ„æ„å»ºä»¥åŒ¹é… Cocos2d-x 4.0 é¢„ç¼–è¯‘åº“ï¼‰
+- **Windows**ï¼šVisual Studio 2019/2022ï¼ˆå‹¾é€‰â€œä½¿ç”¨ C++ çš„æ¡Œé¢å¼€å‘â€ï¼‰
 
-½« Cocos2d-x 4.0 Ô´Âë¼°Æä `metal-support-22` µÚÈı·½Ô¤±àÒë¿â½âÑ¹ÖÁ `third_party/cocos2d/`£º
+---
+
+## è·å– Cocos2d-x 4.0ï¼ˆé¦–æ¬¡é…ç½®ï¼‰
+
+å°† Cocos2d-x 4.0 æºç åŠå…¶ `metal-support-22` ç¬¬ä¸‰æ–¹é¢„ç¼–è¯‘åº“è§£å‹è‡³ `third_party/cocos2d/`ï¼š
 
 ```bash
-# 1. ÏÂÔØ Cocos2d-x 4.0 Ô´ÂëÓëµÚÈı·½Ô¤±àÒëÒÀÀµ
+# 1. ä¸‹è½½ Cocos2d-x 4.0 æºç ä¸ç¬¬ä¸‰æ–¹é¢„ç¼–è¯‘ä¾èµ–
 curl -L -o /tmp/cocos2d-x-4.0.zip https://github.com/cocos2d/cocos2d-x/archive/refs/tags/cocos2d-x-4.0.zip
 curl -L -o /tmp/cocos2d-deps.zip https://github.com/cocos2d/cocos2d-x-3rd-party-libs-bin/archive/metal-support-22.zip
 
-# 2. ½âÑ¹ÖÁ third_party/cocos2d
+# 2. è§£å‹è‡³ third_party/cocos2d
 mkdir -p third_party
 unzip -q /tmp/cocos2d-x-4.0.zip -d /tmp
 mv /tmp/cocos2d-x-cocos2d-x-4.0 third_party/cocos2d
@@ -36,12 +36,12 @@ cp -R /tmp/cocos2d-x-3rd-party-libs-bin-metal-support-22/* third_party/cocos2d/e
 
 ---
 
-## ¹¹½¨ÓëÔËĞĞ
+## æ„å»ºä¸è¿è¡Œ
 
-### macOS£¨Apple Silicon / Intel£©
-> **ĞÂ°æ macOS SDK£¨macOS 14+ / Apple Clang 16+£©¼æÈİ²¹¶¡**£¨ÈçÊ×´Î±àÒë±¨´í£©£º
-> 1. `third_party/cocos2d/cocos/2d/CCFontAtlas.cpp` ÖĞÁ½´¦ `iconv_close(_iconv)` / `iconv(_iconv, ...)` ¸ÄÎª `static_cast<iconv_t>(_iconv)`¡£
-> 2. `third_party/cocos2d/cocos/audio/apple/AudioCache.h` ¶¥²¿²¹³ä `#include <functional>`¡£
+### macOSï¼ˆApple Silicon / Intelï¼‰
+> **æ–°ç‰ˆ macOS SDKï¼ˆmacOS 14+ / Apple Clang 16+ï¼‰å…¼å®¹è¡¥ä¸**ï¼ˆå¦‚é¦–æ¬¡ç¼–è¯‘æŠ¥é”™ï¼‰ï¼š
+> 1. `third_party/cocos2d/cocos/2d/CCFontAtlas.cpp` ä¸­ä¸¤å¤„ `iconv_close(_iconv)` / `iconv(_iconv, ...)` æ”¹ä¸º `static_cast<iconv_t>(_iconv)`ã€‚
+> 2. `third_party/cocos2d/cocos/audio/apple/AudioCache.h` é¡¶éƒ¨è¡¥å…… `#include <functional>`ã€‚
 
 ```bash
 cmake -S . -B build -G Ninja \
@@ -53,13 +53,13 @@ cmake --build build -j
 open build/bin/TimedRestaurant/TimedRestaurant.app
 ```
 
-### Windows£¨Visual Studio£©
+### Windowsï¼ˆVisual Studioï¼‰
 ```powershell
 cmake -S . -B build -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build --config Debug -j
 ```
 
-### ½ö±àÒë²¢ÔËĞĞ´¿ C++ ºËĞÄÂß¼­µ¥Ôª²âÊÔ£¨ÎŞĞè Cocos2d-x£©
+### ä»…ç¼–è¯‘å¹¶è¿è¡Œçº¯ C++ æ ¸å¿ƒé€»è¾‘å•å…ƒæµ‹è¯•ï¼ˆæ— éœ€ Cocos2d-xï¼‰
 ```bash
 cmake -S . -B build-tests -DBUILD_GAME=OFF -DBUILD_TESTS=ON
 cmake --build build-tests -j
@@ -68,10 +68,10 @@ ctest --test-dir build-tests --output-on-failure
 
 ---
 
-## »ù±¾²Ù×÷ËµÃ÷£¨¿ª·¢ÖĞ£©
-- `W / A / S / D` »ò·½Ïò¼ü£ºÒÆ¶¯½ÇÉ«
-- `Space` / `J`£ºÊ°È¡ / ·ÅÖÃ / ×°ÅÌ / ³ö²Í
-- `K` / `E`£ºÇĞÅäÊ³²Ä
-- `P` / `ESC`£ºÔİÍ£ / ¼ÌĞø
-- ºÙºÙºÙ×ß¹ıÂ·¹ı²»Òª´í¹ı£¡ÎÒÕıÔÚ³ø·¿ºúÄÖ£¬ÄãÒ²À´¼ÓÈë°É!
-- ºÙºÙÎÒÓÖÀ´à¶£¡ÄÏÇ»±±µ÷É¶²Ë¶¼ÓĞ£¬ÂúººÈ«Ï¯ÑùÑùÆëÈ«£¬Ö»Òª¸øÇ®¸øµÄ¶à£¬ÆäËûÊ²Ã´¶¼ºÃËµ£¡
+## åŸºæœ¬æ“ä½œè¯´æ˜ï¼ˆå¼€å‘ä¸­ï¼‰
+- `W / A / S / D` æˆ–æ–¹å‘é”®ï¼šç§»åŠ¨è§’è‰²
+- `Space` / `J`ï¼šæ‹¾å– / æ”¾ç½® / è£…ç›˜ / å‡ºé¤
+- `K` / `E`ï¼šåˆ‡é…é£Ÿæ
+- `P` / `ESC`ï¼šæš‚åœ / ç»§ç»­
+- å˜¿å˜¿å˜¿èµ°è¿‡è·¯è¿‡ä¸è¦é”™è¿‡ï¼æˆ‘æ­£åœ¨å¨æˆ¿èƒ¡é—¹ï¼Œä½ ä¹Ÿæ¥åŠ å…¥å§!
+- å˜¿å˜¿æˆ‘åˆæ¥å–½ï¼å—è…”åŒ—è°ƒå•¥èœéƒ½æœ‰ï¼Œæ»¡æ±‰å…¨å¸­æ ·æ ·é½å…¨ï¼Œåªè¦ç»™é’±ç»™çš„å¤šï¼Œå…¶ä»–ä»€ä¹ˆéƒ½å¥½è¯´ï¼
