@@ -17,6 +17,7 @@ class GameWorld {
   void Update(Vec2f movement, float seconds);
   const Player& GetPlayer() const { return player_; }
   const KitchenMap& GetMap() const { return map_; }
+  GameEventBus& GetEventBus() { return events_; }
   const MapTile* FacingStation() const;
 
  private:

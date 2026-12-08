@@ -1,11 +1,36 @@
 #include "view/GameScene.h"
 
+#include <algorithm>
+#include <new>
+
+#include "view/LevelCatalog.h"
+#include "view/LevelSelectScene.h"
+#include "view/ResultScene.h"
+
 USING_NS_CC;
+
+GameScene* GameScene::createScene(int level_id) {
+  auto* scene = new (std::nothrow) GameScene();
+  if (scene) {
+    scene->level_id_ = level_id;
+    if (scene->init()) {
+      scene->autorelease();
+      return scene;
+    }
+  }
+
+  CC_SAFE_DELETE(scene);
+  return nullptr;
+}
 
 bool GameScene::init() {
   if (!Scene::init()) {
     return false;
   }
+
+  const auto level = GetLevelPresentation(level_id_);
+  level_duration_ = level.duration_seconds;
+  level_remaining_ = level_duration_;
 
   constexpr int columns = restaurant::KitchenMap::kColumns;
   constexpr int rows = restaurant::KitchenMap::kRows;
@@ -57,38 +82,118 @@ bool GameScene::init() {
                          Color4F(0.18f, 0.42f, 0.66f, 1));
   hud_ = HudLayer::create();
   addChild(hud_, 2);
-  hud_->SetHint("Order: chopped lettuce | Space: interact | Hold E: chop | Esc: menu");
+  hud_->SetLevelHeader(level_id_, level.name, level.target_score);
+  hud_->SetLevelTimer(level_remaining_, level_duration_);
+  hud_->SetHint(
+      "WASD Move | Space Interact | Hold E/K: prep | P/Esc: pause");
+  hud_->BindEventBus(world_.GetEventBus());
+  hud_->SetPauseRequestHandler([this] { SetPaused(true); });
+  hud_->SetResumeRequestHandler([this] { SetPaused(false); });
+  hud_->SetRestartRequestHandler([this] { RestartLevel(); });
+  hud_->SetLevelSelectRequestHandler([this] { ReturnToLevelSelect(); });
+  hud_->SetLevelFinishedHandler([this] { FinishLevel(); });
   update(0);
   scheduleUpdate();
 
   auto* keyboard = EventListenerKeyboard::create();
   keyboard->onKeyPressed = [this](EventKeyboard::KeyCode key, Event*) {
+    if (key == EventKeyboard::KeyCode::KEY_ESCAPE ||
+        key == EventKeyboard::KeyCode::KEY_P) {
+      TogglePause();
+      return;
+    }
+    if (paused_ || result_shown_) {
+      return;
+    }
     if (held_.insert(key).second && key == EventKeyboard::KeyCode::KEY_SPACE) {
       world_.Interact();
       hud_->SetScore(world_.GetScore());
-      hud_->SetHint("Order: chopped lettuce | Holding: " + world_.HeldName() + " | Hold E: chop");
+      hud_->SetHint("Holding: " + world_.HeldName() +
+                    " | Space: interact | Hold E/K: prep | P/Esc: pause");
     }
   };
   keyboard->onKeyReleased = [this](EventKeyboard::KeyCode key, Event*) {
     held_.erase(key);
-    if (key == EventKeyboard::KeyCode::KEY_ESCAPE) {
-      Director::getInstance()->popScene();
-    }
   };
   _eventDispatcher->addEventListenerWithSceneGraphPriority(keyboard, this);
   return true;
 }
 
 void GameScene::update(float dt) {
+  if (paused_ || result_shown_) {
+    return;
+  }
+
+  level_remaining_ = std::max(0.0f, level_remaining_ - dt);
+  hud_->SetLevelTimer(level_remaining_, level_duration_);
+
   using Key = EventKeyboard::KeyCode;
   auto pressed = [this](Key a, Key b) { return held_.count(a) || held_.count(b); };
   const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) - pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);
   const float y = pressed(Key::KEY_W, Key::KEY_UP_ARROW) - pressed(Key::KEY_S, Key::KEY_DOWN_ARROW);
   world_.Update({x, y}, dt);
   if (pressed(Key::KEY_E, Key::KEY_K)) world_.Chop(dt);
+  hud_->SetScore(world_.GetScore());
   const auto target = world_.FacingStation();
   highlight_->setVisible(target != nullptr);
   if (target) highlight_->setPosition(target->pos.x * tileSize_.width, target->pos.y * tileSize_.height);
   const auto pos = world_.GetPlayer().GetPosition();
   avatar_->setPosition(pos.x * tileSize_.width, pos.y * tileSize_.height);
+
+  if (level_remaining_ <= 0.0f) {
+    FinishLevel();
+  }
+}
+
+void GameScene::SetPaused(bool paused) {
+  if (result_shown_) {
+    return;
+  }
+
+  paused_ = paused;
+  if (paused_) {
+    held_.clear();
+  }
+  hud_->ShowPauseOverlay(paused_);
+}
+
+void GameScene::TogglePause() {
+  SetPaused(!paused_);
+}
+
+void GameScene::RestartLevel() {
+  if (result_shown_) {
+    return;
+  }
+  result_shown_ = true;
+  Director::getInstance()->replaceScene(GameScene::createScene(level_id_));
+}
+
+void GameScene::ReturnToLevelSelect() {
+  if (result_shown_) {
+    return;
+  }
+  result_shown_ = true;
+  Director::getInstance()->replaceScene(LevelSelectScene::createScene());
+}
+
+void GameScene::FinishLevel() {
+  if (result_shown_) {
+    return;
+  }
+  result_shown_ = true;
+  paused_ = true;
+  held_.clear();
+
+  const auto level = GetLevelPresentation(level_id_);
+  GameResult result;
+  result.level_id = level_id_;
+  result.score = world_.GetScore();
+  result.target_score = level.target_score;
+  // GameWorld will fill these three counters once the order engine integration
+  // lands; keeping them explicit makes the hand-off stable for member B.
+  result.completed_orders = 0;
+  result.expired_orders = 0;
+  result.wrong_serves = 0;
+  Director::getInstance()->replaceScene(ResultScene::createScene(result));
 }

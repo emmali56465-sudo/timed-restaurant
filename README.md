@@ -12,6 +12,7 @@
 - **C++ 标准**：C++17
 - **游戏引擎**：Cocos2d-x 4.0（MIT License，源码与第三方依赖单独存放于 `third_party/cocos2d/`，不纳入 Git 源码追踪）
 - **构建工具**：CMake >= 3.16、Ninja（macOS 推荐）或 Visual Studio 2022（Windows）
+- **资源同步**：Python 3.8+（Cocos2d-x 的 `sync_folder.py` 在构建时复制 `Resources/`）
 - **macOS**：Xcode Command Line Tools（Apple Silicon 需通过 Rosetta 2 以 `x86_64` 架构构建以匹配 Cocos2d-x 4.0 预编译库）
 - **Windows**：Visual Studio 2019/2022（勾选“使用 C++ 的桌面开发”）
 
@@ -73,5 +74,8 @@ ctest --test-dir build-tests --output-on-failure
 - `Space` / `J`：拾取 / 放置 / 装盘 / 出餐
 - `K` / `E`：切配食材
 - `P` / `ESC`：暂停 / 继续
+- 主菜单 `SELECT LEVEL`：选择「街角小馆」或「双岛快餐店」
+- 暂停遮罩：继续游戏 / 重新开始 / 返回选关
+- 关卡计时结束后：进入结算界面，可重玩、进入下一关或返回主菜单
 - 嘿嘿嘿走过路过不要错过！我正在厨房胡闹，你也来加入吧!
 - 嘿嘿我又来喽！南腔北调啥菜都有，满汉全席样样齐全，只要给钱给的多，其他什么都好说！

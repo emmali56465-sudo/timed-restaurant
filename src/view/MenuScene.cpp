@@ -34,7 +34,7 @@ bool MenuScene::init() {
   title->setTextColor(Color4B(255, 211, 105, 255));
   addChild(title, 1);
 
-  auto* start_label = Label::createWithSystemFont("START GAME", "Helvetica", 30);
+  auto* start_label = Label::createWithSystemFont("SELECT LEVEL", "Helvetica", 30);
   start_label->setTextColor(Color4B(255, 255, 255, 255));
   auto* start_button =
       MenuItemLabel::create(start_label, CC_CALLBACK_1(MenuScene::OnStartGame, this));
@@ -70,7 +70,9 @@ void MenuScene::OnStartGame(Ref*) {
 
     const auto visible_size = Director::getInstance()->getVisibleSize();
     const auto origin = Director::getInstance()->getVisibleOrigin();
-    auto* warning = Label::createWithSystemFont("GameScene is not connected yet.", "Helvetica", 20);
+    auto* warning =
+        Label::createWithSystemFont("Level selection is not connected yet.",
+                                    "Helvetica", 20);
     warning->setName("menu-warning");
     warning->setTextColor(Color4B(255, 100, 100, 255));
     warning->setPosition(
