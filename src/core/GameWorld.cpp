@@ -150,6 +150,7 @@ int GameWorld::GetScore() const {
 
 GameResult GameWorld::GetResult() const {
   GameResult result;
+  result.level = config_.id;
   result.score = GetScore();
   result.target_score = config_.target_score;
   result.cleared = result.score >= config_.target_score;

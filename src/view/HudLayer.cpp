@@ -233,8 +233,8 @@ void HudLayer::SetLevelTimer(float remaining_seconds, float total_seconds) {
   }
 }
 
-void HudLayer::SetOrders(const restaurant::RecipeBook& recipe_book,
-                         const std::vector<restaurant::Order>& orders) {
+void HudLayer::SetOrders(const std::vector<restaurant::Order>& orders,
+                         const restaurant::RecipeBook& recipe_book) {
   const int visible_count =
       std::min(static_cast<int>(orders.size()), kMaxOrderCards);
   if (no_orders_label_) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/LevelConfig.h"
+
 namespace restaurant {
 
 // 一局结束时的结算数据快照。
@@ -8,6 +10,7 @@ namespace restaurant {
 // - 由 GameWorld::GetResult() 从 OrderManager 的统计与关卡配置汇总而来，
 //   ResultScene 只需要读这个结构，不必自己翻订单管理器。
 struct GameResult {
+  LevelId level = LevelId::kStreetKitchen;  // 结算对应关卡
   int score = 0;          // 最终得分
   int target_score = 0;   // 本关达标分数
   int completed = 0;      // 成功交付的订单数

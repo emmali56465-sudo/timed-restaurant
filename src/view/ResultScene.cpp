@@ -10,7 +10,7 @@
 
 USING_NS_CC;
 
-ResultScene* ResultScene::createScene(const GameResult& result) {
+ResultScene* ResultScene::createScene(const restaurant::GameResult& result) {
   auto* scene = new (std::nothrow) ResultScene();
   if (scene) {
     scene->result_ = result;
@@ -29,8 +29,10 @@ bool ResultScene::init() {
     return false;
   }
 
-  const auto level = GetLevelPresentation(result_.level_id);
-  const bool passed = result_.score >= result_.target_score;
+  const int level_number =
+      result_.level == restaurant::LevelId::kTwinIsland ? 2 : 1;
+  const auto level = GetLevelPresentation(level_number);
+  const bool passed = result_.cleared;
   const auto visible_size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
 
@@ -51,7 +53,7 @@ bool ResultScene::init() {
   addChild(panel_glow, 1);
 
   auto* eyebrow = Label::createWithSystemFont(
-      level.name + "  |  LEVEL " + std::to_string(result_.level_id),
+      level.name + "  |  LEVEL " + std::to_string(level_number),
       "Helvetica", 18);
   eyebrow->setPosition(origin.x + visible_size.width * 0.5f,
                        origin.y + visible_size.height * 0.76f);
@@ -82,9 +84,9 @@ bool ResultScene::init() {
   addChild(score_caption, 2);
 
   const std::string stats =
-      "Completed  " + std::to_string(result_.completed_orders) +
-      "     Expired  " + std::to_string(result_.expired_orders) +
-      "     Wrong/Burnt  " + std::to_string(result_.wrong_serves);
+      "Completed  " + std::to_string(result_.completed) +
+      "     Expired  " + std::to_string(result_.expired) +
+      "     Wrong/Burnt  " + std::to_string(result_.wrong);
   auto* stats_label = Label::createWithSystemFont(stats, "Helvetica", 19);
   stats_label->setPosition(origin.x + visible_size.width * 0.5f,
                            origin.y + visible_size.height * 0.34f);
@@ -99,7 +101,7 @@ bool ResultScene::init() {
                       origin.y + visible_size.height * 0.23f);
 
   MenuItemLabel* next = nullptr;
-  if (passed && result_.level_id < 2) {
+  if (passed && result_.level == restaurant::LevelId::kStreetKitchen) {
     auto* next_label = Label::createWithSystemFont("NEXT LEVEL", "Helvetica", 24);
     next_label->setTextColor(Color4B(255, 218, 121, 255));
     next = MenuItemLabel::create(
@@ -137,7 +139,8 @@ bool ResultScene::init() {
       OnReturnMenu(nullptr);
     } else if ((key == EventKeyboard::KeyCode::KEY_ENTER ||
                 key == EventKeyboard::KeyCode::KEY_SPACE) &&
-               result_.score >= result_.target_score && result_.level_id < 2) {
+               result_.cleared &&
+               result_.level == restaurant::LevelId::kStreetKitchen) {
       OnNextLevel(nullptr);
     }
   };
@@ -146,10 +149,8 @@ bool ResultScene::init() {
 }
 
 void ResultScene::OnReplay(Ref*) {
-  const auto level = result_.level_id == 2
-                         ? restaurant::LevelId::kTwinIsland
-                         : restaurant::LevelId::kStreetKitchen;
-  Director::getInstance()->replaceScene(GameScene::createLevelScene(level));
+  Director::getInstance()->replaceScene(
+      GameScene::createLevelScene(result_.level));
 }
 
 void ResultScene::OnNextLevel(Ref*) {

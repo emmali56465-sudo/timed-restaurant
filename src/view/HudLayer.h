@@ -21,8 +21,8 @@ class HudLayer : public cocos2d::Layer {
   void SetLevelTimer(float remaining_seconds, float total_seconds);
 
   // The order engine owns the data; the HUD only renders the current snapshot.
-  void SetOrders(const restaurant::RecipeBook& recipe_book,
-                 const std::vector<restaurant::Order>& orders);
+  void SetOrders(const std::vector<restaurant::Order>& orders,
+                 const restaurant::RecipeBook& recipe_book);
 
   // event_bus must outlive this layer. A fresh GameScene/HUD pair is created on
   // restart, so listeners never need to be migrated between level runs.
