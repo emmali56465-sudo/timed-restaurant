@@ -26,17 +26,25 @@ bool LevelSelectScene::init() {
   const auto visible_size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
 
-  auto* background = LayerColor::create(Color4B(25, 31, 38, 255));
+  auto* background = LayerColor::create(Color4B(16, 21, 27, 255));
   addChild(background, 0);
 
   auto* decoration = DrawNode::create();
   decoration->setPosition(origin);
   decoration->drawSolidRect(Vec2(0, visible_size.height * 0.82f),
                             Vec2(visible_size.width, visible_size.height),
-                            Color4F(0.12f, 0.16f, 0.20f, 1.0f));
+                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
   decoration->drawSolidRect(Vec2(0, 0),
                             Vec2(visible_size.width, visible_size.height * 0.08f),
-                            Color4F(0.12f, 0.16f, 0.20f, 1.0f));
+                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
+  decoration->drawSolidCircle(Vec2(visible_size.width * 0.08f,
+                                   visible_size.height * 0.55f),
+                              115.0f, 0, 48,
+                              Color4F(0.35f, 0.73f, 0.49f, 0.05f));
+  decoration->drawSolidCircle(Vec2(visible_size.width * 0.92f,
+                                   visible_size.height * 0.52f),
+                              145.0f, 0, 48,
+                              Color4F(0.95f, 0.55f, 0.33f, 0.04f));
   addChild(decoration, 1);
 
   auto* title = Label::createWithSystemFont("CHOOSE YOUR KITCHEN", "Helvetica", 46);
@@ -53,11 +61,27 @@ bool LevelSelectScene::init() {
   subtitle->setTextColor(Color4B(196, 205, 214, 255));
   addChild(subtitle, 2);
 
+  auto* mode_strip = DrawNode::create();
+  mode_strip->setPosition(origin);
+  mode_strip->drawSolidRect(
+      Vec2(visible_size.width * 0.5f - 280.0f,
+           visible_size.height * 0.735f),
+      Vec2(visible_size.width * 0.5f + 280.0f,
+           visible_size.height * 0.775f),
+      Color4F(0.22f, 0.28f, 0.34f, 0.70f));
+  addChild(mode_strip, 2);
+  auto* mode_label = Label::createWithSystemFont(
+      "2 KITCHENS   |   3 RECIPES   |   COMBO REWARDS", "Helvetica", 15);
+  mode_label->setPosition(origin.x + visible_size.width * 0.5f,
+                          origin.y + visible_size.height * 0.755f);
+  mode_label->setTextColor(Color4B(221, 227, 233, 255));
+  addChild(mode_label, 3);
+
   const auto level_one = GetLevelPresentation(1);
   const auto level_two = GetLevelPresentation(2);
-  const float card_width = 430.0f;
-  const float card_height = 300.0f;
-  const float card_y = origin.y + visible_size.height * 0.30f;
+  const float card_width = 440.0f;
+  const float card_height = 330.0f;
+  const float card_y = origin.y + visible_size.height * 0.26f;
   const float left_x = origin.x + visible_size.width * 0.27f;
   const float right_x = origin.x + visible_size.width * 0.73f;
 
@@ -72,7 +96,19 @@ bool LevelSelectScene::init() {
     card->drawRect(lower, upper, accent_f4);
     card->drawSolidRect(Vec2(lower.x, upper.y - 7.0f),
                         Vec2(upper.x, upper.y), accent_f4);
+    card->drawSolidCircle(Vec2(upper.x - 42.0f, upper.y - 42.0f), 23.0f, 0, 24,
+                          Color4F(accent.r / 255.0f, accent.g / 255.0f,
+                                  accent.b / 255.0f, 0.18f));
+    card->drawCircle(Vec2(upper.x - 42.0f, upper.y - 42.0f), 23.0f, 0, 24,
+                     false, accent_f4, 1.5f);
     addChild(card, 2);
+
+    auto* number = Label::createWithSystemFont(
+        level.id < 10 ? "0" + std::to_string(level.id) : std::to_string(level.id),
+        "Helvetica", 20);
+    number->setPosition(upper.x - 42.0f, upper.y - 42.0f);
+    number->setTextColor(accent);
+    addChild(number, 3);
 
     auto* level_tag =
         Label::createWithSystemFont("LEVEL " + std::to_string(level.id),
@@ -114,7 +150,16 @@ bool LevelSelectScene::init() {
     goal->setTextColor(Color4B(215, 222, 230, 255));
     addChild(goal, 3);
 
-    auto* enter_label = Label::createWithSystemFont("ENTER KITCHEN  >", "Helvetica", 21);
+    auto* enter_panel = DrawNode::create();
+    enter_panel->drawSolidRect(Vec2(lower.x + 24.0f, lower.y + 16.0f),
+                               Vec2(lower.x + 226.0f, lower.y + 52.0f),
+                               accent_f4);
+    enter_panel->drawSolidRect(Vec2(lower.x + 28.0f, lower.y + 20.0f),
+                               Vec2(lower.x + 222.0f, lower.y + 48.0f),
+                               Color4F(0.10f, 0.14f, 0.18f, 1.0f));
+    addChild(enter_panel, 3);
+
+    auto* enter_label = Label::createWithSystemFont("PLAY KITCHEN  >", "Helvetica", 20);
     enter_label->setTextColor(Color4B(255, 255, 255, 255));
     auto* enter = MenuItemLabel::create(
         enter_label, level.id == 1
@@ -138,6 +183,14 @@ bool LevelSelectScene::init() {
   auto* bottom_menu = Menu::create(back, nullptr);
   bottom_menu->setPosition(Vec2::ZERO);
   addChild(bottom_menu, 3);
+
+  auto* bottom_hint = Label::createWithSystemFont(
+      "Press 1 or 2 for quick select     |     Esc to return",
+      "Helvetica", 14);
+  bottom_hint->setPosition(origin.x + visible_size.width * 0.5f,
+                           origin.y + 30.0f);
+  bottom_hint->setTextColor(Color4B(118, 132, 144, 255));
+  addChild(bottom_hint, 2);
 
   auto* keyboard = EventListenerKeyboard::create();
   keyboard->onKeyPressed = [this](EventKeyboard::KeyCode key, Event*) {

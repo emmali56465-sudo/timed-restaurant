@@ -26,6 +26,9 @@ void OrderManager::Reset() {
   completed_count_ = 0;
   expired_count_ = 0;
   wrong_serve_count_ = 0;
+  current_combo_ = 0;
+  max_combo_ = 0;
+  combo_bonus_ = 0;
 }
 
 bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus) {
@@ -75,6 +78,9 @@ void OrderManager::Update(float dt, GameEventBus& event_bus) {
                                        {0, 0}});
                        return true;
                      });
+  if (expired_begin != active_orders_.end()) {
+    current_combo_ = 0;
+  }
   active_orders_.erase(expired_begin, active_orders_.end());
 
   // 2. 按间隔补充新订单；若当前一张订单都没有，则立即补充 1 张避免冷场
@@ -99,17 +105,20 @@ void OrderManager::Update(float dt, GameEventBus& event_bus) {
 OrderServeOutcome OrderManager::TryServe(const Plate& plate,
                                          GameEventBus& event_bus) {
   if (plate.IsEmpty()) {
+    current_combo_ = 0;
     return {ServeResult::kEmptyOrNotPlate, 0, std::nullopt, std::nullopt};
   }
 
   if (plate.HasBurnt()) {
     ++wrong_serve_count_;
+    current_combo_ = 0;
     return {ServeResult::kBurntOrInvalid, 0, std::nullopt, std::nullopt};
   }
 
   const auto matched_recipe = recipe_book_.Match(plate);
   if (!matched_recipe.has_value()) {
     ++wrong_serve_count_;
+    current_combo_ = 0;
     return {ServeResult::kBurntOrInvalid, 0, std::nullopt, std::nullopt};
   }
 
@@ -127,6 +136,7 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
 
   if (best_it == active_orders_.end()) {
     ++wrong_serve_count_;
+    current_combo_ = 0;
     return {ServeResult::kWrongOrder, 0, matched_recipe, std::nullopt};
   }
 
@@ -134,7 +144,14 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
   const int base_score = recipe ? recipe->base_score : 100;
   const int time_tip =
       static_cast<int>(best_it->GetTimeRatio() * kMaxTimeTipBonus);
-  const int score_delta = base_score + time_tip;
+  ++current_combo_;
+  max_combo_ = std::max(max_combo_, current_combo_);
+  const int combo_bonus =
+      current_combo_ >= 2
+          ? std::min((current_combo_ - 1) * kComboBonusStep, kMaxComboBonus)
+          : 0;
+  combo_bonus_ += combo_bonus;
+  const int score_delta = base_score + time_tip + combo_bonus;
   const int completed_id = best_it->order_id;
   const std::string dish_name =
       recipe ? recipe->name : ToString(*matched_recipe);
@@ -145,7 +162,9 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
 
   event_bus.Emit({EventType::kOrderCompleted,
                   "Served " + dish_name + " (+" + std::to_string(score_delta) +
-                      ")",
+                      (combo_bonus > 0
+                           ? ")  COMBO x" + std::to_string(current_combo_)
+                           : ")"),
                   score_delta,
                   {0, 0}});
   return {ServeResult::kSuccess, score_delta, matched_recipe, completed_id};

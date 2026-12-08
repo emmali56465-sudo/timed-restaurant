@@ -126,6 +126,28 @@ bool HudLayer::init() {
   timer_caption->setTextColor(Color4B(154, 164, 174, 255));
   addChild(timer_caption, 2);
 
+  // Keep the combo status in the top bar so it remains visible while the
+  // player is moving and does not compete with the order cards below.
+  combo_badge_ = Node::create();
+  combo_badge_->setPosition(origin.x + visible_size.width - 228.0f,
+                            origin.y + visible_size.height - 52.0f);
+  auto* combo_background = DrawNode::create();
+  combo_background->drawSolidRect(Vec2::ZERO, Vec2(150.0f, 44.0f),
+                                  Color4F(0.10f, 0.14f, 0.18f, 0.98f));
+  combo_background->drawRect(Vec2::ZERO, Vec2(150.0f, 44.0f),
+                             Color4F(0.95f, 0.73f, 0.30f, 0.75f));
+  combo_badge_->addChild(combo_background, 0);
+  combo_label_ = Label::createWithSystemFont("COMBO READY", "Helvetica", 16);
+  combo_label_->setPosition(75.0f, 28.0f);
+  combo_label_->setTextColor(Color4B(255, 211, 105, 255));
+  combo_badge_->addChild(combo_label_, 1);
+  best_combo_label_ = Label::createWithSystemFont("BEST x0", "Helvetica", 11);
+  best_combo_label_->setPosition(75.0f, 10.0f);
+  best_combo_label_->setTextColor(Color4B(164, 176, 187, 255));
+  combo_badge_->addChild(best_combo_label_, 1);
+  addChild(combo_badge_, 2);
+  SetCombo(0, 0);
+
   auto* pause_label = Label::createWithSystemFont("II", "Helvetica", 25);
   pause_label->setTextColor(Color4B(245, 245, 245, 255));
   pause_button_ = MenuItemLabel::create(
@@ -188,6 +210,33 @@ void HudLayer::SetScore(int score) {
   if (score_label_) {
     score_label_->setString("SCORE  " + std::to_string(score));
   }
+}
+
+void HudLayer::SetCombo(int current_combo, int max_combo) {
+  if (!combo_label_ || !best_combo_label_) {
+    return;
+  }
+
+  const bool changed = displayed_combo_ != current_combo;
+  combo_label_->setString(current_combo > 0
+                              ? "COMBO x" + std::to_string(current_combo)
+                              : "COMBO READY");
+  combo_label_->setTextColor(
+      current_combo >= 2 ? Color4B(255, 211, 105, 255)
+                         : Color4B(197, 211, 221, 255));
+  best_combo_label_->setString("BEST x" + std::to_string(max_combo));
+
+  if (changed && current_combo >= 2 && current_combo > displayed_combo_) {
+    combo_label_->stopAllActions();
+    combo_label_->setScale(1.0f);
+    combo_label_->runAction(Sequence::create(
+        ScaleTo::create(0.08f, 1.20f), ScaleTo::create(0.16f, 1.0f), nullptr));
+    combo_badge_->stopAllActions();
+    combo_badge_->setScale(1.0f);
+    combo_badge_->runAction(Sequence::create(
+        ScaleTo::create(0.08f, 1.04f), ScaleTo::create(0.16f, 1.0f), nullptr));
+  }
+  displayed_combo_ = current_combo;
 }
 
 void HudLayer::SetHint(const std::string& hint) {
@@ -460,7 +509,28 @@ void HudLayer::BuildPauseOverlay() {
                      visible_size.height * 0.5f - 180.0f);
   pause_overlay_->addChild(panel, 1);
 
-  auto* title = Label::createWithSystemFont("PAUSED", "Helvetica", 42);
+  auto* panel_accent = DrawNode::create();
+  panel_accent->setPosition(origin);
+  panel_accent->drawRect(
+      Vec2(visible_size.width * 0.5f - 215.0f,
+           visible_size.height * 0.5f - 180.0f),
+      Vec2(visible_size.width * 0.5f + 215.0f,
+           visible_size.height * 0.5f + 180.0f),
+      Color4F(0.95f, 0.73f, 0.30f, 0.65f));
+  panel_accent->drawSolidRect(
+      Vec2(visible_size.width * 0.5f - 215.0f,
+           visible_size.height * 0.5f + 175.0f),
+      Vec2(visible_size.width * 0.5f + 215.0f,
+           visible_size.height * 0.5f + 180.0f),
+      Color4F(0.95f, 0.73f, 0.30f, 1.0f));
+  pause_overlay_->addChild(panel_accent, 1);
+
+  auto* eyebrow = Label::createWithSystemFont("KITCHEN ON HOLD", "Helvetica", 13);
+  eyebrow->setPosition(visible_size.width * 0.5f, visible_size.height * 0.655f);
+  eyebrow->setTextColor(Color4B(152, 166, 178, 255));
+  pause_overlay_->addChild(eyebrow, 2);
+
+  auto* title = Label::createWithSystemFont("PAUSED", "Helvetica", 40);
   title->setPosition(visible_size.width * 0.5f, visible_size.height * 0.61f);
   title->setTextColor(Color4B(255, 218, 121, 255));
   pause_overlay_->addChild(title, 2);
@@ -470,6 +540,33 @@ void HudLayer::BuildPauseOverlay() {
   caption->setPosition(visible_size.width * 0.5f, visible_size.height * 0.56f);
   caption->setTextColor(Color4B(180, 192, 202, 255));
   pause_overlay_->addChild(caption, 2);
+
+  auto* button_backing = DrawNode::create();
+  button_backing->setPosition(origin);
+  button_backing->drawSolidRect(
+      Vec2(visible_size.width * 0.5f - 155.0f,
+           visible_size.height * 0.425f),
+      Vec2(visible_size.width * 0.5f + 155.0f,
+           visible_size.height * 0.475f),
+      Color4F(0.95f, 0.73f, 0.30f, 0.95f));
+  button_backing->drawSolidRect(
+      Vec2(visible_size.width * 0.5f - 150.0f,
+           visible_size.height * 0.43f),
+      Vec2(visible_size.width * 0.5f + 150.0f,
+           visible_size.height * 0.47f),
+      Color4F(0.12f, 0.16f, 0.20f, 1.0f));
+  for (float y : {visible_size.height * 0.325f,
+                  visible_size.height * 0.235f}) {
+    button_backing->drawSolidRect(
+        Vec2(visible_size.width * 0.5f - 155.0f, y - 22.0f),
+        Vec2(visible_size.width * 0.5f + 155.0f, y + 22.0f),
+        Color4F(0.18f, 0.23f, 0.28f, 1.0f));
+    button_backing->drawRect(
+        Vec2(visible_size.width * 0.5f - 155.0f, y - 22.0f),
+        Vec2(visible_size.width * 0.5f + 155.0f, y + 22.0f),
+        Color4F(0.40f, 0.47f, 0.53f, 0.80f));
+  }
+  pause_overlay_->addChild(button_backing, 2);
 
   auto* continue_label = Label::createWithSystemFont("CONTINUE", "Helvetica", 26);
   continue_label->setTextColor(Color4B(255, 255, 255, 255));
@@ -484,7 +581,7 @@ void HudLayer::BuildPauseOverlay() {
   restart_button_ = MenuItemLabel::create(
       restart_label, CC_CALLBACK_1(HudLayer::OnRestartPressed, this));
   restart_button_->setPosition(visible_size.width * 0.5f,
-                               visible_size.height * 0.35f);
+                               visible_size.height * 0.325f);
 
   auto* select_label = Label::createWithSystemFont(
       "RETURN TO LEVEL SELECT", "Helvetica", 21);
@@ -492,7 +589,7 @@ void HudLayer::BuildPauseOverlay() {
   level_select_button_ = MenuItemLabel::create(
       select_label, CC_CALLBACK_1(HudLayer::OnLevelSelectPressed, this));
   level_select_button_->setPosition(visible_size.width * 0.5f,
-                                    visible_size.height * 0.25f);
+                                    visible_size.height * 0.235f);
 
   auto* menu = Menu::create(continue_button_, restart_button_,
                             level_select_button_, nullptr);

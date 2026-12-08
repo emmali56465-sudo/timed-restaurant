@@ -341,6 +341,7 @@ void GameScene::UpdateHud() {
   }
 
   hud_->SetScore(world_->GetScore());
+  hud_->SetCombo(world_->GetCurrentCombo(), world_->GetMaxCombo());
   hud_->SetLevelTimer(world_->GetRemainingTime(), world_->GetTimeLimit());
 
   if (const auto* orders = world_->GetOrderManager()) {

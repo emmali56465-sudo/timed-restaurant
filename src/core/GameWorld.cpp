@@ -148,6 +148,14 @@ int GameWorld::GetScore() const {
   return order_manager_->GetTotalScore();
 }
 
+int GameWorld::GetCurrentCombo() const {
+  return order_manager_ ? order_manager_->GetCurrentCombo() : 0;
+}
+
+int GameWorld::GetMaxCombo() const {
+  return order_manager_ ? order_manager_->GetMaxCombo() : 0;
+}
+
 GameResult GameWorld::GetResult() const {
   GameResult result;
   result.level = config_.id;
@@ -161,6 +169,8 @@ GameResult GameWorld::GetResult() const {
     result.completed = order_manager_->GetCompletedCount();
     result.expired = order_manager_->GetExpiredCount();
     result.wrong = order_manager_->GetWrongServeCount();
+    result.max_combo = order_manager_->GetMaxCombo();
+    result.combo_bonus = order_manager_->GetComboBonus();
   }
   return result;
 }

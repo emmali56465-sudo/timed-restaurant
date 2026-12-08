@@ -18,6 +18,7 @@ class HudLayer : public cocos2d::Layer {
   static float GetTopBarHeight() { return kTopBarHeight; }
 
   void SetScore(int score);
+  void SetCombo(int current_combo, int max_combo);
   void SetHint(const std::string& hint);
   void SetLevelHeader(int level_id, const std::string& level_name,
                       int target_score);
@@ -66,6 +67,9 @@ class HudLayer : public cocos2d::Layer {
   void OnLevelSelectPressed(cocos2d::Ref* sender);
 
   cocos2d::Label* score_label_ = nullptr;
+  cocos2d::Node* combo_badge_ = nullptr;
+  cocos2d::Label* combo_label_ = nullptr;
+  cocos2d::Label* best_combo_label_ = nullptr;
   cocos2d::Label* hint_label_ = nullptr;
   cocos2d::Label* level_label_ = nullptr;
   cocos2d::Label* target_label_ = nullptr;
@@ -85,6 +89,7 @@ class HudLayer : public cocos2d::Layer {
   float order_card_gap_ = 8.0f;
   float order_cards_left_ = 0.0f;
   float order_cards_bottom_ = 0.0f;
+  int displayed_combo_ = -1;
 
   std::function<void()> on_pause_;
   std::function<void()> on_resume_;
