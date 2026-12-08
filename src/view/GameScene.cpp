@@ -133,16 +133,24 @@ bool GameScene::init() {
 
   const auto size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
-  const float play_height =
-      size.height - HudLayer::GetTopBarHeight();
-  tile_size_ = Size(size.width / restaurant::KitchenMap::kColumns,
-                    play_height / restaurant::KitchenMap::kRows);
+  // 厨房区域占满 HUD 顶栏以下的全部高度；格子取正方形并整体水平居中，
+  // 这样地板贴图不会被横向拉伸（16:9 的原图刚好铺满）。
+  play_height_ = size.height - HudLayer::GetTopBarHeight();
+  const float side = play_height_ / restaurant::KitchenMap::kRows;
+  grid_width_ = side * restaurant::KitchenMap::kColumns;
+  tile_size_ = Size(side, side);
+  grid_origin_ = Vec2(origin.x + (size.width - grid_width_) * 0.5f, origin.y);
+
+  // 网格水平居中后两侧会留白，用与 HUD 顶栏一致的深色铺底，避免露出纯黑边。
+  auto* backdrop = LayerColor::create(Color4B(27, 34, 41, 255), size.width, size.height);
+  backdrop->setPosition(origin);
+  addChild(backdrop, -1);
 
   BuildFloor();
   BuildStations();
 
   dynamic_layer_ = DrawNode::create();
-  dynamic_layer_->setPosition(origin);
+  dynamic_layer_->setPosition(grid_origin_);
   addChild(dynamic_layer_, 2);
 
   highlight_ = DrawNode::create();
@@ -216,11 +224,6 @@ bool GameScene::init() {
 }
 
 void GameScene::BuildFloor() {
-  const auto size = Director::getInstance()->getVisibleSize();
-  const auto origin = Director::getInstance()->getVisibleOrigin();
-  const float play_height =
-      size.height - HudLayer::GetTopBarHeight();
-
   const char* file = (level_ == LevelId::kTwinIsland)
                          ? "kitchen_floor_twin.png"
                          : "kitchen_floor.png";
@@ -230,19 +233,19 @@ void GameScene::BuildFloor() {
   }
   if (sprite != nullptr) {
     const auto content = sprite->getContentSize();
-    sprite->setScaleX(size.width / content.width);
-    sprite->setScaleY(play_height / content.height);
-    sprite->setPosition(origin.x + size.width * 0.5f,
-                        origin.y + play_height * 0.5f);
+    sprite->setScaleX(grid_width_ / content.width);
+    sprite->setScaleY(play_height_ / content.height);
+    sprite->setPosition(grid_origin_.x + grid_width_ * 0.5f,
+                        grid_origin_.y + play_height_ * 0.5f);
     addChild(sprite, 0);
   }
 
   static_layer_ = DrawNode::create();
-  static_layer_->setPosition(origin);
+  static_layer_->setPosition(grid_origin_);
   addChild(static_layer_, 1);
 
   if (sprite == nullptr) {
-    static_layer_->drawSolidRect(Vec2::ZERO, Vec2(size.width, play_height),
+    static_layer_->drawSolidRect(Vec2::ZERO, Vec2(grid_width_, play_height_),
                                  Color4F(0.85f, 0.82f, 0.76f, 1));
   }
 
@@ -251,11 +254,11 @@ void GameScene::BuildFloor() {
   const float h = tile_size_.height;
   for (int col = 0; col <= restaurant::KitchenMap::kColumns; ++col) {
     static_layer_->drawSolidRect(Vec2(col * w, 0),
-                                 Vec2(col * w + 1, play_height), grid);
+                                 Vec2(col * w + 1, play_height_), grid);
   }
   for (int row = 0; row <= restaurant::KitchenMap::kRows; ++row) {
     static_layer_->drawSolidRect(Vec2(0, row * h),
-                                 Vec2(size.width, row * h + 1), grid);
+                                 Vec2(grid_width_, row * h + 1), grid);
   }
 }
 

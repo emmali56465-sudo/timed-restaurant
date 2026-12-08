@@ -140,7 +140,7 @@ bool HudLayer::init() {
       "WASD Move | Space Interact | Hold E/K: prep | P/Esc: pause",
       "Helvetica", 16);
   hint_label_->setAnchorPoint(Vec2(0.0f, 0.0f));
-  hint_label_->setPosition(origin.x + 18.0f, origin.y + 12.0f);
+  hint_label_->setPosition(origin.x + 18.0f, origin.y + 22.0f);
   hint_label_->setTextColor(Color4B(232, 236, 240, 230));
   addChild(hint_label_, 5);
 
