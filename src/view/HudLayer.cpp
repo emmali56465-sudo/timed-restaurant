@@ -77,7 +77,7 @@ bool HudLayer::init() {
 
   const auto visible_size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
-  constexpr float kBarHeight = 146.0f;
+  constexpr float kBarHeight = kTopBarHeight;
 
   auto* bar = LayerColor::create(Color4B(20, 25, 31, 242), visible_size.width,
                                  kBarHeight);
