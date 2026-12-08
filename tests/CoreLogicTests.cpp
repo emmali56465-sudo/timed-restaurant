@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "core/Item.h"
+#include "core/Order.h"
+#include "core/Recipe.h"
 #include "core/Station.h"
 #include "core/Types.h"
 
@@ -282,6 +284,140 @@ void TestStoveCookingBurningAndTrashBin() {
              "TrashBin should keep the clean empty plate in hand");
 }
 
+void TestRecipeBookMatching() {
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::Plate;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+
+  RecipeBook book;
+  ExpectTrue(book.GetAllRecipes().size() == 3, "RecipeBook should register 3 default recipes");
+
+  // 1. 田园沙拉（反向装盘顺序也应匹配）
+  Plate salad_plate;
+  salad_plate.AddIngredient(Ingredient(IngredientType::kTomato, IngredientState::kChopped));
+  salad_plate.AddIngredient(Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+  const auto salad_match = book.Match(salad_plate);
+  ExpectTrue(salad_match.has_value() && *salad_match == RecipeId::kGardenSalad,
+             "Salad should match regardless of plating order");
+
+  // 2. 香煎牛排
+  Plate steak_plate;
+  steak_plate.AddIngredient(Ingredient(IngredientType::kBeef, IngredientState::kCooked));
+  const auto steak_match = book.Match(steak_plate);
+  ExpectTrue(steak_match.has_value() && *steak_match == RecipeId::kPanSearedSteak,
+             "Cooked beef should match Pan-Seared Steak");
+
+  // 3. 经典汉堡（任意顺序）
+  Plate burger_plate;
+  burger_plate.AddIngredient(Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+  burger_plate.AddIngredient(Ingredient(IngredientType::kBun, IngredientState::kRaw));
+  burger_plate.AddIngredient(Ingredient(IngredientType::kBeef, IngredientState::kCooked));
+  const auto burger_match = book.Match(burger_plate);
+  ExpectTrue(burger_match.has_value() && *burger_match == RecipeId::kClassicBurger,
+             "Bun + Cooked Beef + Chopped Lettuce should match Classic Burger");
+
+  // 4. 烧焦菜品与不完整组合应判无效
+  Plate burnt_plate;
+  burnt_plate.AddIngredient(Ingredient(IngredientType::kBeef, IngredientState::kBurnt));
+  ExpectTrue(!book.Match(burnt_plate).has_value(), "Burnt beef must not match any recipe");
+
+  Plate partial_plate;
+  partial_plate.AddIngredient(Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+  ExpectTrue(!book.Match(partial_plate).has_value(),
+             "Single chopped lettuce should not match any full recipe");
+
+  // 5. 菜谱元数据可用于界面展示所需食材和加工方式
+  const auto* burger_info = book.FindById(RecipeId::kClassicBurger);
+  ExpectTrue(burger_info != nullptr && !burger_info->prep_summary.empty(),
+             "Recipe info should provide prep_summary for HUD");
+}
+
+void TestOrderManagerSchedulingAndPriority() {
+  using restaurant::EventType;
+  using restaurant::GameEvent;
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::OrderManager;
+  using restaurant::Plate;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+  using restaurant::ServeResult;
+
+  RecipeBook book;
+  GameEventBus bus;
+  std::vector<GameEvent> events;
+  bus.Subscribe([&events](const GameEvent& e) { events.push_back(e); });
+
+  OrderManager manager(book, {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak}, 4, 30.0f);
+
+  // 1. 同菜品两张订单，各自独立倒计时
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus), "Should spawn 1st salad order");
+  manager.Update(10.0f, bus);  // 第 1 张剩余 35s
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus), "Should spawn 2nd salad order");
+  ExpectTrue(manager.GetActiveOrders().size() == 2, "Should have 2 active salad orders");
+  const int first_order_id = manager.GetActiveOrders()[0].order_id;
+  const int second_order_id = manager.GetActiveOrders()[1].order_id;
+  ExpectTrue(manager.GetActiveOrders()[0].remaining_time <
+                 manager.GetActiveOrders()[1].remaining_time,
+             "Orders should have independent remaining times");
+
+  // 2. 交付 1 份沙拉：只结算剩余时间最短的第 1 张，第 2 张保留
+  Plate salad_plate;
+  salad_plate.AddIngredient(Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+  salad_plate.AddIngredient(Ingredient(IngredientType::kTomato, IngredientState::kChopped));
+  const auto outcome = manager.TryServe(salad_plate, bus);
+  ExpectTrue(outcome.result == ServeResult::kSuccess, "Serving salad should succeed");
+  ExpectTrue(outcome.completed_order_id.has_value() &&
+                 *outcome.completed_order_id == first_order_id,
+             "Should match the most urgent (shortest remaining time) order");
+  ExpectTrue(outcome.score_delta >= 100, "Score delta should include base score");
+  ExpectTrue(manager.GetActiveOrders().size() == 1 &&
+                 manager.GetActiveOrders()[0].order_id == second_order_id,
+             "Only one order should be settled; second salad order must remain");
+
+  // 3. 错单（当前没有牛排订单）与烧焦菜品均不得分
+  const int score_before_wrong = manager.GetTotalScore();
+  Plate steak_plate;
+  steak_plate.AddIngredient(Ingredient(IngredientType::kBeef, IngredientState::kCooked));
+  const auto wrong_outcome = manager.TryServe(steak_plate, bus);
+  ExpectTrue(wrong_outcome.result == ServeResult::kWrongOrder && wrong_outcome.score_delta == 0,
+             "Wrong order must not award score");
+
+  Plate burnt_plate;
+  burnt_plate.AddIngredient(Ingredient(IngredientType::kBeef, IngredientState::kBurnt));
+  const auto burnt_outcome = manager.TryServe(burnt_plate, bus);
+  ExpectTrue(burnt_outcome.result == ServeResult::kBurntOrInvalid &&
+                 burnt_outcome.score_delta == 0,
+             "Burnt dish must not award score");
+  ExpectTrue(manager.GetTotalScore() == score_before_wrong,
+             "Total score must remain unchanged after wrong/burnt serves");
+  ExpectTrue(manager.GetWrongServeCount() == 2, "Wrong serve count should be 2");
+
+  // 4. 订单超时自动移除并触发 kOrderExpired，且不加分
+  manager.Update(50.0f, bus);
+  ExpectTrue(manager.GetExpiredCount() == 1, "Expired order should be counted");
+  bool saw_expired_event = false;
+  for (const auto& e : events) {
+    if (e.type == EventType::kOrderExpired) {
+      saw_expired_event = true;
+      break;
+    }
+  }
+  ExpectTrue(saw_expired_event, "Expiring an order should emit kOrderExpired");
+
+  // 5. Reset() 彻底恢复初始状态
+  manager.Reset();
+  ExpectTrue(manager.GetActiveOrders().empty() && manager.GetTotalScore() == 0 &&
+                 manager.GetCompletedCount() == 0 && manager.GetExpiredCount() == 0 &&
+                 manager.GetWrongServeCount() == 0,
+             "Reset() should restore initial empty state");
+}
+
 }  // namespace
 
 void TestGameWorldDelivery() {
@@ -310,6 +446,8 @@ int main() {
   TestPlateOperationsAndPolymorphism();
   TestPhase1StationsWorkflow();
   TestStoveCookingBurningAndTrashBin();
+  TestRecipeBookMatching();
+  TestOrderManagerSchedulingAndPriority();
 
   if (g_failed_checks == 0) {
     std::cout << "[PASS] All core logic tests passed.\n";
