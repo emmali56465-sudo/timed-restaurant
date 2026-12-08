@@ -1,5 +1,10 @@
 #include "core/KitchenMap.h"
 
+#include <cassert>
+#include <cmath>
+
+#include "core/LevelConfig.h"
+
 namespace restaurant {
 KitchenMap::KitchenMap() {
   for (int x = 0; x < kColumns; ++x) {
@@ -16,10 +21,24 @@ KitchenMap::KitchenMap() {
   Add(12, 6, StationType::kServingWindow);
 }
 
-void KitchenMap::Add(int x, int y, StationType type) {
-  tiles_.push_back({{x, y}, type});
-  Vec2f min{static_cast<float>(x), static_cast<float>(y)};
+KitchenMap::KitchenMap(const LevelConfig& config) {
+  tiles_.reserve(config.tiles.size());
+  solids_.reserve(config.tiles.size());
+  for (const auto& tile : config.tiles) {
+    Add(tile);
+  }
+}
+
+void KitchenMap::Add(const MapTile& tile) {
+  assert(tile.pos.x >= 0 && tile.pos.x < kColumns);
+  assert(tile.pos.y >= 0 && tile.pos.y < kRows);
+  tiles_.push_back(tile);
+  const Vec2f min{static_cast<float>(tile.pos.x), static_cast<float>(tile.pos.y)};
   solids_.push_back({min, min + Vec2f{1, 1}});
+}
+
+void KitchenMap::Add(int x, int y, StationType type) {
+  Add(MapTile{{x, y}, type, IngredientType::kLettuce});
 }
 
 const MapTile* KitchenMap::FacingStation(const Player& player) const {

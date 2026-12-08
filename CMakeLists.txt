@@ -16,6 +16,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp")
 file(GLOB CORE_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.h")
 
+# 源码统一为 UTF-8（见 .editorconfig）。显式告知 MSVC，避免中文注释被按
+# 本地代码页(936)解析而触发 C4819，以及个别字符被误判成行连接符的问题。
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 if(CORE_SOURCES)
     add_library(restaurant_core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
 else()

@@ -155,11 +155,13 @@ bool LevelSelectScene::init() {
 }
 
 void LevelSelectScene::OnSelectLevelOne(Ref*) {
-  Director::getInstance()->replaceScene(GameScene::createScene(1));
+  Director::getInstance()->replaceScene(
+      GameScene::createLevelScene(restaurant::LevelId::kStreetKitchen));
 }
 
 void LevelSelectScene::OnSelectLevelTwo(Ref*) {
-  Director::getInstance()->replaceScene(GameScene::createScene(2));
+  Director::getInstance()->replaceScene(
+      GameScene::createLevelScene(restaurant::LevelId::kTwinIsland));
 }
 
 void LevelSelectScene::OnBack(Ref*) {

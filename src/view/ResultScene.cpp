@@ -146,11 +146,15 @@ bool ResultScene::init() {
 }
 
 void ResultScene::OnReplay(Ref*) {
-  Director::getInstance()->replaceScene(GameScene::createScene(result_.level_id));
+  const auto level = result_.level_id == 2
+                         ? restaurant::LevelId::kTwinIsland
+                         : restaurant::LevelId::kStreetKitchen;
+  Director::getInstance()->replaceScene(GameScene::createLevelScene(level));
 }
 
 void ResultScene::OnNextLevel(Ref*) {
-  Director::getInstance()->replaceScene(GameScene::createScene(2));
+  Director::getInstance()->replaceScene(
+      GameScene::createLevelScene(restaurant::LevelId::kTwinIsland));
 }
 
 void ResultScene::OnReturnMenu(Ref*) {
