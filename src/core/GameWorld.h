@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "core/GameResult.h"
 #include "core/KitchenMap.h"
 #include "core/LevelConfig.h"
 #include "core/Order.h"
@@ -46,6 +47,9 @@ class GameWorld {
   float GetTimeLimit() const { return config_.time_limit; }
   int GetTargetScore() const { return config_.target_score; }
   bool IsCleared() const { return GetScore() >= config_.target_score; }
+
+  // 汇总本局结算数据（供 ResultScene 使用）。
+  GameResult GetResult() const;
   const LevelConfig& GetConfig() const { return config_; }
   const RecipeBook& GetRecipeBook() const { return recipe_book_; }
   const OrderManager* GetOrderManager() const { return order_manager_.get(); }

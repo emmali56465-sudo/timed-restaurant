@@ -1,6 +1,7 @@
 #include "core/GameWorld.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace restaurant {
@@ -145,6 +146,22 @@ void GameWorld::Reset() {
 int GameWorld::GetScore() const {
   if (legacy_ || !order_manager_) return score_;
   return order_manager_->GetTotalScore();
+}
+
+GameResult GameWorld::GetResult() const {
+  GameResult result;
+  result.score = GetScore();
+  result.target_score = config_.target_score;
+  result.cleared = result.score >= config_.target_score;
+  result.remaining_seconds = static_cast<int>(std::ceil(remaining_time_));
+  result.finished = state_ == GameState::kFinished;
+
+  if (order_manager_) {
+    result.completed = order_manager_->GetCompletedCount();
+    result.expired = order_manager_->GetExpiredCount();
+    result.wrong = order_manager_->GetWrongServeCount();
+  }
+  return result;
 }
 
 const MapTile* GameWorld::FacingStation() const {
