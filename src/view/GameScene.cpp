@@ -133,8 +133,10 @@ bool GameScene::init() {
 
   const auto size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
+  const float play_height =
+      size.height - HudLayer::GetTopBarHeight();
   tile_size_ = Size(size.width / restaurant::KitchenMap::kColumns,
-                    size.height / restaurant::KitchenMap::kRows);
+                    play_height / restaurant::KitchenMap::kRows);
 
   BuildFloor();
   BuildStations();
@@ -216,6 +218,8 @@ bool GameScene::init() {
 void GameScene::BuildFloor() {
   const auto size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
+  const float play_height =
+      size.height - HudLayer::GetTopBarHeight();
 
   const char* file = (level_ == LevelId::kTwinIsland)
                          ? "kitchen_floor_twin.png"
@@ -227,9 +231,9 @@ void GameScene::BuildFloor() {
   if (sprite != nullptr) {
     const auto content = sprite->getContentSize();
     sprite->setScaleX(size.width / content.width);
-    sprite->setScaleY(size.height / content.height);
+    sprite->setScaleY(play_height / content.height);
     sprite->setPosition(origin.x + size.width * 0.5f,
-                        origin.y + size.height * 0.5f);
+                        origin.y + play_height * 0.5f);
     addChild(sprite, 0);
   }
 
@@ -238,7 +242,7 @@ void GameScene::BuildFloor() {
   addChild(static_layer_, 1);
 
   if (sprite == nullptr) {
-    static_layer_->drawSolidRect(Vec2::ZERO, Vec2(size.width, size.height),
+    static_layer_->drawSolidRect(Vec2::ZERO, Vec2(size.width, play_height),
                                  Color4F(0.85f, 0.82f, 0.76f, 1));
   }
 
@@ -247,7 +251,7 @@ void GameScene::BuildFloor() {
   const float h = tile_size_.height;
   for (int col = 0; col <= restaurant::KitchenMap::kColumns; ++col) {
     static_layer_->drawSolidRect(Vec2(col * w, 0),
-                                 Vec2(col * w + 1, size.height), grid);
+                                 Vec2(col * w + 1, play_height), grid);
   }
   for (int row = 0; row <= restaurant::KitchenMap::kRows; ++row) {
     static_layer_->drawSolidRect(Vec2(0, row * h),

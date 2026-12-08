@@ -14,6 +14,9 @@ class HudLayer : public cocos2d::Layer {
   CREATE_FUNC(HudLayer);
   bool init() override;
 
+  static constexpr float kTopBarHeight = 146.0f;
+  static float GetTopBarHeight() { return kTopBarHeight; }
+
   void SetScore(int score);
   void SetHint(const std::string& hint);
   void SetLevelHeader(int level_id, const std::string& level_name,
