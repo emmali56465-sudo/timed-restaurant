@@ -42,6 +42,10 @@ class GameScene : public cocos2d::Scene {
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::Size tile_size_;
+  // 厨房网格在屏幕上的位置与尺寸：格子保持正方形，整体水平居中。
+  cocos2d::Vec2 grid_origin_;
+  float grid_width_ = 0.0f;
+  float play_height_ = 0.0f;
   float blink_ = 0.0f;
   bool finish_requested_ = false;
   bool result_shown_ = false;
