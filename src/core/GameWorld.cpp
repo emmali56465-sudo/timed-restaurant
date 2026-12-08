@@ -1,54 +1,150 @@
 #include "core/GameWorld.h"
 
+#include <algorithm>
+#include <utility>
+
 namespace restaurant {
 
-GameWorld::GameWorld() {
+GameWorld::GameWorld() { BuildStations(true); }
+
+GameWorld::GameWorld(LevelId level)
+    : legacy_(false), config_(LoadLevel(level)), map_(config_), player_(config_.spawn) {
+  order_manager_ = std::make_unique<OrderManager>(
+      recipe_book_, config_.order_pool, OrderManager::kDefaultMaxActiveOrders,
+      config_.order_interval);
+  remaining_time_ = config_.time_limit;
+  BuildStations(false);
+}
+
+void GameWorld::BuildStations(bool legacy) {
+  stations_.clear();
   for (const auto& tile : map_.Tiles()) {
     switch (tile.type) {
       case StationType::kIngredientCrate:
-        stations_.push_back(std::make_unique<IngredientCrate>(tile.pos, IngredientType::kLettuce));
+        stations_.push_back(std::make_unique<IngredientCrate>(
+            tile.pos, legacy ? IngredientType::kLettuce : tile.ingredient));
         break;
       case StationType::kChoppingBoard:
         stations_.push_back(std::make_unique<ChoppingBoard>(tile.pos));
         break;
+      case StationType::kStove:
+        stations_.push_back(std::make_unique<Stove>(tile.pos));
+        break;
+      case StationType::kCounter:
+        stations_.push_back(std::make_unique<Counter>(tile.pos));
+        break;
       case StationType::kPlateDispenser:
         stations_.push_back(std::make_unique<PlateDispenser>(tile.pos));
         break;
-      case StationType::kServingWindow:
-        stations_.push_back(std::make_unique<ServingWindow>(tile.pos, [this](const Plate& plate) {
-          const auto& items = plate.GetIngredients();
-          if (items.size() != 1 || items.front().GetType() != IngredientType::kLettuce ||
-              items.front().GetState() != IngredientState::kChopped) return ServeResult::kWrongOrder;
-          score_ += 10;
-          return ServeResult::kSuccess;
-        }, [this] {
-          for (auto& station : stations_)
-            if (auto* rack = dynamic_cast<PlateDispenser*>(station.get())) { rack->ReturnPlate(); break; }
-        }));
+      case StationType::kTrashBin:
+        stations_.push_back(std::make_unique<TrashBin>(tile.pos));
         break;
-      default: break;
+      case StationType::kServingWindow:
+        stations_.push_back(std::make_unique<ServingWindow>(
+            tile.pos,
+            [this, legacy](const Plate& plate) {
+              if (legacy) {
+                // 第一阶段行为：只认「切好的生菜」，用于既有单元测试。
+                const auto& items = plate.GetIngredients();
+                if (items.size() != 1 || items.front().GetType() != IngredientType::kLettuce ||
+                    items.front().GetState() != IngredientState::kChopped) {
+                  return ServeResult::kWrongOrder;
+                }
+                score_ += 10;
+                return ServeResult::kSuccess;
+              }
+              return order_manager_->TryServe(plate, events_).result;
+            },
+            [this] { ReturnPlateToDispenser(); }));
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+void GameWorld::ReturnPlateToDispenser() {
+  for (auto& station : stations_) {
+    if (auto* rack = dynamic_cast<PlateDispenser*>(station.get())) {
+      rack->ReturnPlate();
+      return;
     }
   }
 }
 
 Station* GameWorld::Target() {
   const auto* tile = FacingStation();
-  if (tile)
-    for (auto& station : stations_)
+  if (tile) {
+    for (auto& station : stations_) {
       if (station->GetPos() == tile->pos) return station.get();
+    }
+  }
   return nullptr;
 }
 
 void GameWorld::Interact() {
+  if (state_ != GameState::kPlaying) return;
   if (auto* station = Target()) station->Interact(held_, events_);
 }
 
 void GameWorld::Chop(float dt) {
+  if (state_ != GameState::kPlaying) return;
   if (auto* station = Target()) station->Action(dt, events_);
 }
 
 void GameWorld::Update(Vec2f movement, float seconds) {
+  if (state_ != GameState::kPlaying) return;
   player_.Move(movement, seconds, map_.Solids());
+  Tick(seconds);
+}
+
+void GameWorld::Tick(float dt) {
+  if (legacy_ || state_ != GameState::kPlaying || dt <= 0.0f) return;
+
+  remaining_time_ = std::max(0.0f, remaining_time_ - dt);
+  if (remaining_time_ <= 0.0f) {
+    state_ = GameState::kFinished;
+    GameEvent event;
+    event.type = EventType::kLevelFinished;
+    event.message = "Level finished";
+    events_.Emit(event);
+    return;
+  }
+
+  order_manager_->Update(dt, events_);
+  for (auto& station : stations_) {
+    station->Update(dt, events_);
+  }
+}
+
+void GameWorld::Pause() {
+  if (state_ == GameState::kPlaying) state_ = GameState::kPaused;
+}
+
+void GameWorld::Resume() {
+  if (state_ == GameState::kPaused) state_ = GameState::kPlaying;
+}
+
+void GameWorld::Reset() {
+  state_ = GameState::kPlaying;
+  held_.reset();
+  score_ = 0;
+
+  if (legacy_) {
+    BuildStations(true);
+    return;
+  }
+
+  remaining_time_ = config_.time_limit;
+  map_ = KitchenMap(config_);
+  player_ = Player(config_.spawn);
+  order_manager_->Reset();
+  BuildStations(false);
+}
+
+int GameWorld::GetScore() const {
+  if (legacy_ || !order_manager_) return score_;
+  return order_manager_->GetTotalScore();
 }
 
 const MapTile* GameWorld::FacingStation() const {
