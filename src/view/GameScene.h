@@ -30,6 +30,13 @@ class GameScene : public cocos2d::Scene {
   void ReturnToLevelSelect();
   void FinishLevel();
 
+  // ---- B-2 交互动效与状态反馈 ----
+  void HandleWorldEvent(const restaurant::GameEvent& event);
+  void SpawnFloatingText(const std::string& text, const cocos2d::Vec2& pos,
+                         const cocos2d::Color4B& color, int font_size);
+  void SpawnWarningPulse(restaurant::GridPos pos);
+  cocos2d::Vec2 StationCenter(restaurant::GridPos pos) const;
+
   std::unique_ptr<restaurant::GameWorld> world_;
   restaurant::LevelId level_ = restaurant::LevelId::kStreetKitchen;
 
@@ -43,6 +50,7 @@ class GameScene : public cocos2d::Scene {
   std::vector<cocos2d::Sprite*> station_sprites_;
   std::vector<cocos2d::Sprite*> item_sprites_;
   std::vector<std::string> item_paths_;
+  float item_base_scale_ = 1.0f;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::Size tile_size_;
