@@ -42,3 +42,4 @@ proj.win32/Win32/
 proj.win32/*.cmake
 proj.win32/CMakeCache.txt
 proj.win32/*.txt
+proj.win32/*.dir/
