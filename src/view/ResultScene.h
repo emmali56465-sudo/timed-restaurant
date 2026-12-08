@@ -1,19 +1,11 @@
 #pragma once
 
 #include "cocos2d.h"
-
-struct GameResult {
-  int level_id = 1;
-  int score = 0;
-  int target_score = 400;
-  int completed_orders = 0;
-  int expired_orders = 0;
-  int wrong_serves = 0;
-};
+#include "core/GameResult.h"
 
 class ResultScene : public cocos2d::Scene {
  public:
-  static ResultScene* createScene(const GameResult& result);
+  static ResultScene* createScene(const restaurant::GameResult& result);
   bool init() override;
 
  private:
@@ -21,5 +13,5 @@ class ResultScene : public cocos2d::Scene {
   void OnNextLevel(cocos2d::Ref* sender);
   void OnReturnMenu(cocos2d::Ref* sender);
 
-  GameResult result_;
+  restaurant::GameResult result_;
 };

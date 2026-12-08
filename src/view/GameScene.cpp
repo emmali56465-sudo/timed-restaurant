@@ -340,7 +340,7 @@ void GameScene::UpdateHud() {
   hud_->SetLevelTimer(world_->GetRemainingTime(), world_->GetTimeLimit());
 
   if (const auto* orders = world_->GetOrderManager()) {
-    hud_->SetOrders(world_->GetRecipeBook(), orders->GetActiveOrders());
+    hud_->SetOrders(orders->GetActiveOrders(), world_->GetRecipeBook());
   }
 
   char buffer[256];
@@ -405,18 +405,8 @@ void GameScene::FinishLevel() {
   }
   held_.clear();
 
-  GameResult result;
-  result.level_id = LevelNumber(level_);
-  result.score = world_->GetScore();
-  result.target_score = world_->GetTargetScore();
-
-  if (const auto* orders = world_->GetOrderManager()) {
-    result.completed_orders = orders->GetCompletedCount();
-    result.expired_orders = orders->GetExpiredCount();
-    result.wrong_serves = orders->GetWrongServeCount();
-  }
-
-  Director::getInstance()->replaceScene(ResultScene::createScene(result));
+  Director::getInstance()->replaceScene(
+      ResultScene::createScene(world_->GetResult()));
 }
 
 void GameScene::update(float dt) {
