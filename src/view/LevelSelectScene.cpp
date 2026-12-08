@@ -100,7 +100,7 @@ bool LevelSelectScene::init() {
                           Color4F(accent.r / 255.0f, accent.g / 255.0f,
                                   accent.b / 255.0f, 0.18f));
     card->drawCircle(Vec2(upper.x - 42.0f, upper.y - 42.0f), 23.0f, 0, 24,
-                     false, accent_f4, 1.5f);
+                     false, accent_f4);
     addChild(card, 2);
 
     auto* number = Label::createWithSystemFont(

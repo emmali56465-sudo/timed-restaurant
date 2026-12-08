@@ -61,9 +61,10 @@ class GameWorld {
   GameEventBus& GetEvents() { return events_; }
 
   std::string HeldName() const { return held_ ? held_->GetDisplayName() : "empty"; }
+  // 视图层用来显示手持物图标（nullptr 表示空手）。
+  const Item* GetHeldItem() const { return held_.get(); }
   const Player& GetPlayer() const { return player_; }
   const KitchenMap& GetMap() const { return map_; }
-  GameEventBus& GetEventBus() { return events_; }
   const MapTile* FacingStation() const;
 
  private:

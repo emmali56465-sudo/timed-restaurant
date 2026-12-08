@@ -95,10 +95,16 @@ if(BUILD_GAME)
         src/view/HudLayer.cpp
     )
 
+    if(APPLE)
+        # proj.mac/MacImeFix.mm uses the Objective-C++ TIS/Cocoa APIs.
+        enable_language(OBJCXX)
+    endif()
+
     if(APPLE AND MACOSX)
         set(APP_UI_RES proj.mac/Info.plist)
         list(APPEND GAME_SOURCE
             proj.mac/main.cpp
+            proj.mac/MacImeFix.mm
             ${APP_UI_RES}
             ${common_res_files}
         )
@@ -127,6 +133,7 @@ target_include_directories(${APP_NAME}
 
     setup_cocos_app_config(${APP_NAME})
     if(APPLE AND MACOSX)
+        target_link_libraries(${APP_NAME} "-framework Carbon" "-framework Cocoa")
         set_target_properties(${APP_NAME} PROPERTIES
             MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/proj.mac/Info.plist"
             RESOURCE "${APP_UI_RES}"

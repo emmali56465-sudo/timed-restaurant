@@ -44,7 +44,7 @@ bool MenuScene::init() {
   decoration->drawCircle(Vec2(visible_size.width * 0.11f,
                               visible_size.height * 0.70f),
                          54.0f, 0, 48, false,
-                         Color4F(0.94f, 0.72f, 0.30f, 0.22f), 2.0f);
+                         Color4F(0.94f, 0.72f, 0.30f, 0.22f));
   decoration->drawSolidCircle(Vec2(visible_size.width * 0.89f,
                                    visible_size.height * 0.28f),
                               108.0f, 0, 48,
@@ -52,7 +52,7 @@ bool MenuScene::init() {
   decoration->drawCircle(Vec2(visible_size.width * 0.89f,
                               visible_size.height * 0.28f),
                          72.0f, 0, 48, false,
-                         Color4F(0.35f, 0.73f, 0.49f, 0.18f), 2.0f);
+                         Color4F(0.35f, 0.73f, 0.49f, 0.18f));
   addChild(decoration, 1);
 
   const float panel_width = std::min(860.0f, visible_size.width - 120.0f);

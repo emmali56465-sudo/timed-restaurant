@@ -34,6 +34,8 @@ Win32/Debug/
 proj.win32/.vs/
 proj.win32/bin/
 proj.win32/Debug/
+proj.win32/Release/
+proj.win32/Testing/
 proj.win32/core_logic_tests.dir/
 proj.win32/TimedRestaurant.dir/
 proj.win32/lib/

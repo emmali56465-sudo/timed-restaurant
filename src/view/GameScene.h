@@ -37,11 +37,19 @@ class GameScene : public cocos2d::Scene {
   cocos2d::DrawNode* static_layer_ = nullptr;
   cocos2d::DrawNode* dynamic_layer_ = nullptr;
   cocos2d::DrawNode* highlight_ = nullptr;
-  cocos2d::DrawNode* avatar_ = nullptr;
-  std::vector<cocos2d::Label*> item_labels_;
+  cocos2d::Sprite* avatar_sprite_ = nullptr;
+  cocos2d::Sprite* held_sprite_ = nullptr;
+  std::string held_path_;
+  std::vector<cocos2d::Sprite*> station_sprites_;
+  std::vector<cocos2d::Sprite*> item_sprites_;
+  std::vector<std::string> item_paths_;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::Size tile_size_;
+  // 厨房网格在屏幕上的位置与尺寸：格子保持正方形，整体水平居中。
+  cocos2d::Vec2 grid_origin_;
+  float grid_width_ = 0.0f;
+  float play_height_ = 0.0f;
   float blink_ = 0.0f;
   bool finish_requested_ = false;
   bool result_shown_ = false;
