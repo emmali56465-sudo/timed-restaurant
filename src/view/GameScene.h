@@ -37,8 +37,12 @@ class GameScene : public cocos2d::Scene {
   cocos2d::DrawNode* static_layer_ = nullptr;
   cocos2d::DrawNode* dynamic_layer_ = nullptr;
   cocos2d::DrawNode* highlight_ = nullptr;
-  cocos2d::DrawNode* avatar_ = nullptr;
-  std::vector<cocos2d::Label*> item_labels_;
+  cocos2d::Sprite* avatar_sprite_ = nullptr;
+  cocos2d::Sprite* held_sprite_ = nullptr;
+  std::string held_path_;
+  std::vector<cocos2d::Sprite*> station_sprites_;
+  std::vector<cocos2d::Sprite*> item_sprites_;
+  std::vector<std::string> item_paths_;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;
   cocos2d::Size tile_size_;

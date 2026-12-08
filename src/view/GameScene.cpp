@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <new>
 #include <string>
 
@@ -102,6 +103,93 @@ std::string ItemText(const restaurant::Item* item) {
   return text + "-" + state;
 }
 
+// ---- 像素素材路径（Resources/sprites/） ----
+
+const char* StationSpritePath(StationType type) {
+  switch (type) {
+    case StationType::kIngredientCrate: return "sprites/station_crate.png";
+    case StationType::kChoppingBoard: return "sprites/station_board.png";
+    case StationType::kStove: return "sprites/station_stove.png";
+    case StationType::kCounter: return "sprites/station_counter.png";
+    case StationType::kPlateDispenser: return "sprites/station_plate.png";
+    case StationType::kServingWindow: return "sprites/station_serve.png";
+    case StationType::kTrashBin: return "sprites/station_trash.png";
+    default: return nullptr;
+  }
+}
+
+const char* DishSpritePath(restaurant::RecipeId id) {
+  switch (id) {
+    case restaurant::RecipeId::kGardenSalad: return "sprites/dish_salad.png";
+    case restaurant::RecipeId::kPanSearedSteak: return "sprites/dish_steak.png";
+    case restaurant::RecipeId::kClassicBurger: return "sprites/dish_burger.png";
+  }
+  return nullptr;
+}
+
+// 按食材类型 + 加工状态选图；餐盘默认用空盘，装好菜后由调用方替换成菜品图。
+std::string ItemSpritePath(const restaurant::Item* item) {
+  if (item == nullptr) {
+    return "";
+  }
+  if (item->GetCategory() == ItemCategory::kPlate) {
+    return "sprites/item_plate.png";
+  }
+
+  const auto* ingredient = static_cast<const restaurant::Ingredient*>(item);
+  switch (ingredient->GetType()) {
+    case restaurant::IngredientType::kLettuce:
+      return ingredient->GetState() == IngredientState::kChopped
+                 ? "sprites/item_lettuce_chopped.png"
+                 : "sprites/item_lettuce_raw.png";
+    case restaurant::IngredientType::kTomato:
+      return ingredient->GetState() == IngredientState::kChopped
+                 ? "sprites/item_tomato_chopped.png"
+                 : "sprites/item_tomato_raw.png";
+    case restaurant::IngredientType::kBeef:
+      switch (ingredient->GetState()) {
+        case IngredientState::kRaw: return "sprites/item_beef_raw.png";
+        case IngredientState::kChopped: return "sprites/item_beef_chopped.png";
+        case IngredientState::kCooked: return "sprites/item_beef_cooked.png";
+        case IngredientState::kBurnt: return "sprites/item_beef_burnt.png";
+      }
+      return "sprites/item_beef_raw.png";
+    case restaurant::IngredientType::kBun:
+      return "sprites/item_bun.png";
+  }
+  return "";
+}
+
+cocos2d::Texture2D* GetTexture(const std::string& path) {
+  static std::map<std::string, cocos2d::Texture2D*> cache;
+  auto it = cache.find(path);
+  if (it != cache.end()) {
+    return it->second;
+  }
+  auto* texture = Director::getInstance()->getTextureCache()->addImage(path);
+  cache[path] = texture;
+  return texture;
+}
+
+void ApplyTexture(cocos2d::Sprite* sprite, const std::string& path) {
+  if (sprite == nullptr) {
+    return;
+  }
+  if (path.empty()) {
+    sprite->setVisible(false);
+    return;
+  }
+  auto* texture = GetTexture(path);
+  if (texture == nullptr) {
+    sprite->setVisible(false);
+    return;
+  }
+  sprite->setTexture(texture);
+  sprite->setTextureRect(cocos2d::Rect(0, 0, texture->getContentSize().width,
+                                       texture->getContentSize().height));
+  sprite->setVisible(true);
+}
+
 }  // namespace
 
 Scene* GameScene::createScene() {
@@ -160,12 +248,21 @@ bool GameScene::init() {
   highlight_->setVisible(false);
   static_layer_->addChild(highlight_, 10);
 
-  avatar_ = DrawNode::create();
-  const auto bounds = world_->GetPlayer().GetBounds();
-  const auto half = (bounds.max - bounds.min) * 0.5f;
-  avatar_->drawSolidCircle(Vec2::ZERO, half.x * tile_size_.width, 0, 20,
-                           Color4F(0.18f, 0.42f, 0.66f, 1));
-  static_layer_->addChild(avatar_, 11);
+  avatar_sprite_ = Sprite::create("sprites/chef.png");
+  if (avatar_sprite_ != nullptr) {
+    const auto content = avatar_sprite_->getContentSize();
+    avatar_sprite_->setScale(tile_size_.width * 0.82f / content.width);
+    static_layer_->addChild(avatar_sprite_, 11);
+  }
+
+  // 手持物图标：跟着厨师，显示在头顶
+  held_sprite_ = Sprite::create("sprites/item_plate.png");
+  if (held_sprite_ != nullptr) {
+    const auto content = held_sprite_->getContentSize();
+    held_sprite_->setScale(tile_size_.width * 0.38f / content.width);
+    held_sprite_->setVisible(false);
+    static_layer_->addChild(held_sprite_, 12);
+  }
 
   hud_ = HudLayer::create();
   addChild(hud_, 5);
@@ -265,26 +362,40 @@ void GameScene::BuildFloor() {
 void GameScene::BuildStations() {
   const float w = tile_size_.width;
   const float h = tile_size_.height;
-  item_labels_.clear();
+  station_sprites_.clear();
+  item_sprites_.clear();
+  item_paths_.clear();
 
   for (const auto& station : world_->GetStations()) {
     const auto pos = station->GetPos();
     const Vec2 corner(pos.x * w, pos.y * h);
-    static_layer_->drawSolidRect(corner + Vec2(2, 2),
-                                 corner + Vec2(w - 2, h - 2),
-                                 StationColor(station->GetType()));
+    const Vec2 center = corner + Vec2(w * 0.5f, h * 0.5f);
 
-    auto* label = Label::createWithSystemFont(StationLabel(station->GetType()),
-                                               "Arial", 11);
-    label->setPosition(corner + Vec2(w * 0.5f, h * 0.16f));
-    label->setTextColor(Color4B(255, 255, 255, 215));
-    static_layer_->addChild(label, 1);
+    // 工位图标
+    auto* sprite = Sprite::create(StationSpritePath(station->GetType()));
+    if (sprite != nullptr) {
+      const auto content = sprite->getContentSize();
+      sprite->setScale(w / content.width, h / content.height);
+      sprite->setPosition(center);
+      static_layer_->addChild(sprite, 0);
+    } else {
+      static_layer_->drawSolidRect(corner + Vec2(2, 2),
+                                   corner + Vec2(w - 2, h - 2),
+                                   StationColor(station->GetType()));
+    }
+    station_sprites_.push_back(sprite);
 
-    auto* item_label = Label::createWithSystemFont("", "Arial", 12);
-    item_label->setPosition(corner + Vec2(w * 0.5f, h * 0.55f));
-    item_label->setTextColor(Color4B(28, 28, 28, 255));
-    static_layer_->addChild(item_label, 2);
-    item_labels_.push_back(item_label);
+    // 占用物图标（初始隐藏）
+    auto* item_sprite = Sprite::create("sprites/item_plate.png");
+    if (item_sprite != nullptr) {
+      const auto content = item_sprite->getContentSize();
+      item_sprite->setScale(w * 0.58f / content.width);
+      item_sprite->setPosition(center + Vec2(0, h * 0.04f));
+      item_sprite->setVisible(false);
+      static_layer_->addChild(item_sprite, 3);
+    }
+    item_sprites_.push_back(item_sprite);
+    item_paths_.emplace_back();
   }
 }
 
@@ -306,9 +417,20 @@ void GameScene::RefreshDynamicLayer() {
     const Vec2 corner(pos.x * w, pos.y * h);
     const Vec2 center = corner + Vec2(w * 0.5f, h * 0.5f);
 
-    if (station->GetItem() != nullptr) {
-      dynamic_layer_->drawSolidCircle(center, w * 0.20f, 0, 18,
-                                      Color4F(0.97f, 0.95f, 0.88f, 1));
+    // 占用物：优先显示菜品图（盘子装好菜后），否则显示食材对应状态图
+    std::string path = ItemSpritePath(station->GetItem());
+    const auto* item = station->GetItem();
+    if (item != nullptr && item->GetCategory() == ItemCategory::kPlate) {
+      const auto* plate = static_cast<const restaurant::Plate*>(item);
+      if (auto recipe = world_->GetRecipeBook().Match(*plate)) {
+        if (const char* dish = DishSpritePath(*recipe)) {
+          path = dish;
+        }
+      }
+    }
+    if (i < item_sprites_.size() && item_paths_[i] != path) {
+      ApplyTexture(item_sprites_[i], path);
+      item_paths_[i] = path;
     }
 
     if (auto progress = station->GetProgress()) {
@@ -330,10 +452,6 @@ void GameScene::RefreshDynamicLayer() {
       dynamic_layer_->drawRect(corner + Vec2(1, 1),
                                corner + Vec2(w - 1, h - 1),
                                Color4F(1, 0.2f, 0.15f, 1));
-    }
-
-    if (i < item_labels_.size()) {
-      item_labels_[i]->setString(ItemText(station->GetItem()));
     }
   }
 }
@@ -447,7 +565,21 @@ void GameScene::update(float dt) {
   }
 
   const auto pos = world_->GetPlayer().GetPosition();
-  avatar_->setPosition(pos.x * tile_size_.width, pos.y * tile_size_.height);
+  if (avatar_sprite_ != nullptr) {
+    avatar_sprite_->setPosition(pos.x * tile_size_.width,
+                                pos.y * tile_size_.height);
+  }
+
+  // 手持物图标跟随厨师头顶
+  const std::string held_path = ItemSpritePath(world_->GetHeldItem());
+  if (held_path != held_path_) {
+    ApplyTexture(held_sprite_, held_path);
+    held_path_ = held_path;
+  }
+  if (held_sprite_ != nullptr) {
+    held_sprite_->setPosition(pos.x * tile_size_.width,
+                              pos.y * tile_size_.height + tile_size_.height * 0.45f);
+  }
 
   hud_->ShowPauseOverlay(world_->GetState() ==
                          restaurant::GameState::kPaused);
