@@ -281,6 +281,10 @@ bool GameScene::init() {
   hud_->SetLevelSelectRequestHandler([this] { ReturnToLevelSelect(); });
   hud_->SetLevelFinishedHandler([this] { finish_requested_ = true; });
 
+  // 订阅世界事件：成功出餐飘字、非法操作红框、烧焦提示等。
+  world_->GetEvents().Subscribe(
+      [this](const restaurant::GameEvent& event) { HandleWorldEvent(event); });
+
   update(0);
   scheduleUpdate();
 
@@ -389,7 +393,8 @@ void GameScene::BuildStations() {
     auto* item_sprite = Sprite::create("sprites/item_plate.png");
     if (item_sprite != nullptr) {
       const auto content = item_sprite->getContentSize();
-      item_sprite->setScale(w * 0.58f / content.width);
+      item_base_scale_ = w * 0.58f / content.width;
+      item_sprite->setScale(item_base_scale_);
       item_sprite->setPosition(center + Vec2(0, h * 0.04f));
       item_sprite->setVisible(false);
       static_layer_->addChild(item_sprite, 3);
@@ -433,6 +438,15 @@ void GameScene::RefreshDynamicLayer() {
       item_paths_[i] = path;
     }
 
+    if (i < item_sprites_.size() && item_sprites_[i] != nullptr &&
+        item_sprites_[i]->isVisible()) {
+      // 加工中轻微脉动，让切配/加热有「正在处理」的直观感受。
+      const float pulse = station->GetProgress().has_value()
+                              ? 1.0f + 0.07f * std::sin(blink_ * 12.0f)
+                              : 1.0f;
+      item_sprites_[i]->setScale(item_base_scale_ * pulse);
+    }
+
     if (auto progress = station->GetProgress()) {
       const float bar_w = w * 0.72f;
       const float bar_h = h * 0.08f;
@@ -453,6 +467,73 @@ void GameScene::RefreshDynamicLayer() {
                                corner + Vec2(w - 1, h - 1),
                                Color4F(1, 0.2f, 0.15f, 1));
     }
+  }
+}
+
+cocos2d::Vec2 GameScene::StationCenter(restaurant::GridPos pos) const {
+  return Vec2((pos.x + 0.5f) * tile_size_.width,
+              (pos.y + 0.5f) * tile_size_.height);
+}
+
+void GameScene::SpawnFloatingText(const std::string& text, const Vec2& pos,
+                                  const Color4B& color, int font_size) {
+  if (static_layer_ == nullptr) {
+    return;
+  }
+  auto* label = Label::createWithSystemFont(text, "Arial", font_size);
+  label->setTextColor(color);
+  label->setPosition(pos + Vec2(0, tile_size_.height * 0.35f));
+  static_layer_->addChild(label, 20);
+  label->runAction(Sequence::create(
+      Spawn::create(MoveBy::create(0.75f, Vec2(0, tile_size_.height * 0.65f)),
+                    FadeOut::create(0.75f), nullptr),
+      RemoveSelf::create(), nullptr));
+}
+
+void GameScene::SpawnWarningPulse(restaurant::GridPos pos) {
+  if (static_layer_ == nullptr) {
+    return;
+  }
+  const float w = tile_size_.width;
+  const float h = tile_size_.height;
+  auto* ring = DrawNode::create();
+  ring->drawRect(Vec2(2, 2), Vec2(w - 2, h - 2),
+                 Color4F(1.0f, 0.30f, 0.25f, 1.0f));
+  ring->drawRect(Vec2(5, 5), Vec2(w - 5, h - 5),
+                 Color4F(1.0f, 0.55f, 0.35f, 0.75f));
+  ring->setPosition(Vec2(pos.x * w, pos.y * h));
+  static_layer_->addChild(ring, 18);
+  ring->runAction(Sequence::create(
+      Repeat::create(Sequence::create(FadeOut::create(0.10f),
+                                      FadeIn::create(0.10f), nullptr), 2),
+      FadeOut::create(0.12f), RemoveSelf::create(), nullptr));
+}
+
+void GameScene::HandleWorldEvent(const restaurant::GameEvent& event) {
+  switch (event.type) {
+    case restaurant::EventType::kOrderCompleted: {
+      // 出餐口上方飘出本次得分。
+      // TODO(combo): A 的连击数据接入后，这里追加 "Combo xN" 飘字。
+      for (const auto& station : world_->GetStations()) {
+        if (station->GetType() == StationType::kServingWindow) {
+          SpawnFloatingText("+" + std::to_string(event.int_value),
+                            StationCenter(station->GetPos()),
+                            Color4B(126, 240, 148, 255), 26);
+          break;
+        }
+      }
+      break;
+    }
+    case restaurant::EventType::kFeedbackWarning:
+      // 非法操作：在出错的工位上闪两下红框。
+      SpawnWarningPulse(event.position);
+      break;
+    case restaurant::EventType::kItemBurnt:
+      SpawnFloatingText("BURNT!", StationCenter(event.position),
+                        Color4B(255, 128, 96, 255), 18);
+      break;
+    default:
+      break;
   }
 }
 
