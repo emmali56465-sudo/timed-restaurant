@@ -1,17 +1,17 @@
 # 贡献记录与提交说明
 
 > 用途：对应课程要求「必须使用 Git 进行版本控制……请保留每位成员的提交记录，该记录将作为核查个人贡献的依据」。
-> 统计时间：2026-12-07 ｜ 统计范围：`main` 分支全部历史（含已合并分支），共 18 个提交。
+> 统计时间：2026-12-08 ｜ 统计范围：仓库全部历史（含已合并分支），共 47 个提交。
 
 ## 1. 账号与提交对应关系
 
 | GitHub 账号 | 提交作者邮箱 | 提交数 | 提交时间范围 |
 | :--- | :--- | :---: | :--- |
-| [Sissi-Cora](https://github.com/Sissi-Cora) | `312100297+Sissi-Cora@users.noreply.github.com`（2026-12-07 起）<br>`sissi-cora@example.invalid`（2026-12-02 ~ 12-04 的历史提交，见 §2） | 6 | 2026-12-02 ~ 12-04 |
-| [sina-hihihi](https://github.com/sina-hihihi) | `2076623690@qq.com` | 7 | 2026-12-02 ~ 12-04 |
-| [emmali56465-sudo](https://github.com/emmali56465-sudo) | `emmali56465@gmail.com`<br>`emmali56465-sudo@users.noreply.github.com` | 5 | 2026-12-01 ~ 12-06 |
+| [Sissi-Cora](https://github.com/Sissi-Cora) | `312100297+Sissi-Cora@users.noreply.github.com`（2026-12-07 起）<br>`dd_7010@163.com`（网页端合并 PR 时使用）<br>`sissi-cora@example.invalid`（2026-12-02 ~ 12-04 的历史提交，见 §2） | 18 | 2026-12-02 ~ 12-08 |
+| [sina-hihihi](https://github.com/sina-hihihi) | `2076623690@qq.com` | 19 | 2026-12-02 ~ 12-08 |
+| [emmali56465-sudo](https://github.com/emmali56465-sudo) | `emmali56465@gmail.com`<br>`emmali56465-sudo@users.noreply.github.com` | 10 | 2026-12-01 ~ 12-08 |
 
-上表为含合并提交的统计。去掉 4 个合并提交后：Sissi-Cora 5 个、sina-hihihi 5 个、emmali56465-sudo 4 个。
+上表为含合并提交的统计。去掉合并提交后：Sissi-Cora 15 个、sina-hihihi 10 个、emmali56465-sudo 8 个。
 
 > 提交时间为各提交中记录的作者时间（emmali56465-sudo 的提交记录在东八区以外的时区，日期以其本地时间为准）。
 
@@ -29,6 +29,8 @@ user.email = 312100297+Sissi-Cora@users.noreply.github.com
 （`312100297` 为该账号的 GitHub 数字 ID，`users.noreply.github.com` 是 GitHub 官方的隐私邮箱域名，提交会自动关联到账号。）
 
 此后所有提交均会正确归属。上述 6 个历史提交**未做改写**——改写历史会破坏已合并分支与队友的本地记录，故保留原样并在此说明，便于助教核查。
+
+另外，网页端点击「Merge pull request」产生的合并提交使用 `dd_7010@163.com`——该邮箱是同一账号 [Sissi-Cora](https://github.com/Sissi-Cora) 已验证的邮箱，GitHub 会正确归属，无需额外处理。
 
 涉及的 6 个提交：
 
