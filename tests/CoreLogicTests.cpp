@@ -1,6 +1,7 @@
 #include "core/GameWorld.h"
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -529,8 +530,118 @@ void TestGameWorldDelivery() {
   world.Interact();
   ExpectTrue(world.GetScore() == 10, "Empty hands cannot score twice");
 }
+
+void TestTwoLevelConfigsAndInvalidLevelException() {
+  using restaurant::LevelId;
+  using restaurant::LoadLevel;
+  using restaurant::RecipeId;
+
+  const auto street = LoadLevel(LevelId::kStreetKitchen);
+  const auto twin = LoadLevel(LevelId::kTwinIsland);
+
+  ExpectTrue(street.target_score != twin.target_score,
+             "Two maps should have distinct target scores");
+  ExpectTrue(street.order_pool.size() == 2 && twin.order_pool.size() == 3,
+             "Street Kitchen should serve 2 recipes and Twin Island should serve 3");
+
+  bool twin_has_burger = false;
+  for (const auto id : twin.order_pool) {
+    if (id == RecipeId::kClassicBurger) {
+      twin_has_burger = true;
+      break;
+    }
+  }
+  ExpectTrue(twin_has_burger, "Twin Island order pool must include Classic Burger");
+
+  bool threw_on_invalid = false;
+  try {
+    (void)LoadLevel(static_cast<LevelId>(999));
+  } catch (const std::invalid_argument&) {
+    threw_on_invalid = true;
+  }
+  ExpectTrue(threw_on_invalid, "Invalid LevelId must throw std::invalid_argument");
+}
+
+void TestGameWorldPauseResumeResetAndFinish() {
+  using restaurant::EventType;
+  using restaurant::GameEvent;
+  using restaurant::GameState;
+  using restaurant::GameWorld;
+  using restaurant::LevelId;
+  using restaurant::Station;
+  using restaurant::StationType;
+
+  GameWorld world(LevelId::kStreetKitchen);
+  std::vector<GameEvent> events;
+  world.GetEvents().Subscribe([&events](const GameEvent& e) { events.push_back(e); });
+
+  // 1. 推进 1 秒，自动生成初始订单并扣除关卡时间
+  const float initial_time = world.GetRemainingTime();
+  world.Tick(1.0f);
+  ExpectTrue(world.GetRemainingTime() < initial_time,
+             "Level remaining time should decrease during active play");
+  ExpectTrue(world.GetOrderManager() != nullptr &&
+                 !world.GetOrderManager()->GetActiveOrders().empty(),
+             "OrderManager should spawn initial order on Tick");
+
+  // 2. 暂停时：关卡倒计时、订单倒计时均完全冻结，玩家移动也被拦截
+  world.Pause();
+  ExpectTrue(world.GetState() == GameState::kPaused, "World should enter kPaused");
+  const float paused_level_time = world.GetRemainingTime();
+  const float paused_order_time =
+      world.GetOrderManager()->GetActiveOrders().front().remaining_time;
+  const auto paused_pos = world.GetPlayer().GetPosition();
+
+  world.Update({1.0f, 0.0f}, 5.0f);
+  world.Tick(5.0f);
+  ExpectTrue(world.GetRemainingTime() == paused_level_time,
+             "Level countdown must freeze while paused");
+  ExpectTrue(world.GetOrderManager()->GetActiveOrders().front().remaining_time ==
+                 paused_order_time,
+             "Order countdown must freeze while paused");
+  ExpectTrue(world.GetPlayer().GetPosition().x == paused_pos.x &&
+                 world.GetPlayer().GetPosition().y == paused_pos.y,
+             "Player position must not move while paused");
+
+  // 3. 继续后恢复计时
+  world.Resume();
+  ExpectTrue(world.GetState() == GameState::kPlaying, "World should resume kPlaying");
+  world.Tick(2.0f);
+  ExpectTrue(world.GetRemainingTime() < paused_level_time,
+             "Level countdown should resume after Resume()");
+  ExpectTrue(world.GetOrderManager()->GetActiveOrders().front().remaining_time <
+                 paused_order_time,
+             "Order countdown should resume after Resume()");
+
+  // 4. Reset() 彻底恢复初始状态
+  world.Reset();
+  ExpectTrue(world.GetState() == GameState::kPlaying, "Reset should set state to kPlaying");
+  ExpectTrue(world.GetRemainingTime() == world.GetTimeLimit(),
+             "Reset should restore full level time");
+  ExpectTrue(world.GetScore() == 0 && world.GetOrderManager()->GetActiveOrders().empty(),
+             "Reset should clear score and active orders");
+
+  // 5. 计时归零触发 kLevelFinished 与结算快照
+  world.Tick(world.GetTimeLimit() + 1.0f);
+  ExpectTrue(world.GetState() == GameState::kFinished,
+             "World should enter kFinished when time runs out");
+  const auto result = world.GetResult();
+  ExpectTrue(result.finished && !result.cleared && result.remaining_seconds == 0,
+             "GameResult should report finished=true and cleared=false at 0 score");
+  bool saw_finish_event = false;
+  for (const auto& e : events) {
+    if (e.type == EventType::kLevelFinished) {
+      saw_finish_event = true;
+      break;
+    }
+  }
+  ExpectTrue(saw_finish_event, "Finishing level must emit kLevelFinished event");
+}
+
 int main() {
   TestGameWorldDelivery();
+  TestTwoLevelConfigsAndInvalidLevelException();
+  TestGameWorldPauseResumeResetAndFinish();
   TestGridPosAndSpecOperators();
   TestEventBusPubSub();
   TestIngredientStateTransitions();

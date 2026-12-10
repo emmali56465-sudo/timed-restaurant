@@ -95,11 +95,6 @@ if(BUILD_GAME)
         src/view/HudLayer.cpp
     )
 
-    if(APPLE)
-        # proj.mac/MacImeFix.mm uses the Objective-C++ TIS/Cocoa APIs.
-        enable_language(OBJCXX)
-    endif()
-
     if(APPLE AND MACOSX)
         set(APP_UI_RES proj.mac/Info.plist)
         list(APPEND GAME_SOURCE
