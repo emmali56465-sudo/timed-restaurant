@@ -512,13 +512,21 @@ void GameScene::SpawnWarningPulse(restaurant::GridPos pos) {
 void GameScene::HandleWorldEvent(const restaurant::GameEvent& event) {
   switch (event.type) {
     case restaurant::EventType::kOrderCompleted: {
-      // 出餐口上方飘出本次得分。
-      // TODO(combo): A 的连击数据接入后，这里追加 "Combo xN" 飘字。
+      // 出餐口上方飘出本次得分；连击时追加 "COMBO xN"。
+      const int combo = world_->GetCurrentCombo();
+      std::string text = "+" + std::to_string(event.int_value);
+      Color4B color(126, 240, 148, 255);
+      int font_size = 26;
+      if (combo >= 2) {
+        text += "   COMBO x" + std::to_string(combo);
+        // 连击越高字越大、颜色越偏金黄，强化正反馈。
+        color = combo >= 3 ? Color4B(255, 214, 92, 255) : Color4B(176, 244, 150, 255);
+        font_size = combo >= 3 ? 30 : 28;
+      }
       for (const auto& station : world_->GetStations()) {
         if (station->GetType() == StationType::kServingWindow) {
-          SpawnFloatingText("+" + std::to_string(event.int_value),
-                            StationCenter(station->GetPos()),
-                            Color4B(126, 240, 148, 255), 26);
+          SpawnFloatingText(text, StationCenter(station->GetPos()), color,
+                            font_size);
           break;
         }
       }
