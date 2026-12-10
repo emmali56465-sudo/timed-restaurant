@@ -26,6 +26,18 @@
 | RapidXML | 随 Cocos2d-x 4.0 依赖包 | `external/rapidxml/` | 引擎 XML 解析依赖 | https://rapidxml.sourceforge.net/ | Boost Software License 1.0，见依赖包头文件 |
 | Clipper | 随 Cocos2d-x 4.0 依赖包 | `external/clipper/` | 引擎几何裁剪依赖 | http://www.angusj.com/delphi/clipper.php | Boost Software License 1.0，见依赖包源码头文件 |
 | Poly2Tri | 随 Cocos2d-x 4.0 依赖包 | `external/poly2tri/` | 引擎三角剖分依赖 | https://github.com/jhasse/poly2tri | BSD-3-Clause，`licenses/LICENSE_Poly2Tri.txt` |
+| Bullet Physics | 随 Cocos2d-x 4.0 依赖包 | `external/bullet/` | 引擎 3D 物理模块依赖；本项目未直接调用 | https://github.com/bulletphysics/bullet3 | zlib License；随附 Vectormath 组件为 BSD-3-Clause，见源码头文件 |
+| ConvertUTF | 随 Cocos2d-x 4.0 依赖包 | `external/ConvertUTF/` | 引擎 Unicode UTF-8/UTF-16/UTF-32 转换 | Cocos2d-x 4.0 官方依赖包 / Unicode, Inc. | Unicode License，`licenses/LICENSE_unicode.txt` |
+| edtaa3func | 随 Cocos2d-x 4.0 依赖包 | `external/edtaa3func/` | 引擎位图字体距离场生成依赖 | Cocos2d-x 4.0 官方依赖包 / Stefan Gustavson | MIT License，见 `edtaa3func.h` 文件头 |
+| glsl-optimizer | 随 Cocos2d-x 4.0 依赖包 | `external/glsl-optimizer/` | 引擎 GLSL 着色器优化依赖 | https://github.com/aras-p/glsl-optimizer | MIT License |
+| RapidJSON | 随 Cocos2d-x 4.0 依赖包 | `external/json/` | 引擎 JSON 解析依赖 | https://github.com/Tencent/rapidjson | MIT License，见依赖包源码头文件 |
+| MD5 | 随 Cocos2d-x 4.0 依赖包 | `external/md5/` | 引擎哈希与资源校验依赖 | Cocos2d-x 4.0 官方依赖包 / Aladdin Enterprises | Aladdin License，`licenses/LICENSE_libmd5-rfc.txt` |
+| Recast & Detour | 随 Cocos2d-x 4.0 依赖包 | `external/recast/` | 引擎导航网格生成与寻路依赖；本项目未直接调用 | https://github.com/recastnavigation/recastnavigation | zlib License，见源码头文件 |
+| FastLZ | 随 Cocos2d-x 4.0 依赖包 | `external/recast/fastlz/` | Recast 依赖包内的快速压缩组件 | Cocos2d-x 4.0 官方依赖包 / Ariya Hidayat | MIT License，见 `fastlz.h` 文件头 |
+| tinydir | 随 Cocos2d-x 4.0 依赖包 | `external/tinydir/` | 引擎跨平台目录遍历依赖 | https://github.com/cxong/tinydir | BSD-2-Clause，`external/tinydir/COPYING` |
+| unzip | 1.2.0（随 Cocos2d-x 4.0 依赖包） | `external/unzip/` | 引擎 ZIP 解压依赖 | https://github.com/nmoinvaz/minizip | zlib License，见依赖包源码头文件 |
+| xxHash | 随 Cocos2d-x 4.0 依赖包 | `external/xxhash/` | 引擎快速哈希依赖 | https://github.com/Cyan4973/xxHash | BSD-2-Clause，见 `xxhash.h` 文件头 |
+| XXTEA | 随 Cocos2d-x 4.0 依赖包 | `external/xxtea/` | 引擎资源加密/解密依赖 | Cocos2d-x 4.0 官方依赖包 / Ma Bingyao 等 | 自定义宽松许可，要求保留原始版权声明，见 `xxtea.h` 文件头 |
 
 ## 2. 图片素材
 
@@ -33,7 +45,27 @@
 | :--- | :--- | :--- | :--- |
 | `kitchen_floor.png` | 关卡 1「街角小馆」厨房地板贴图 | 团队原创，使用 AI 图像工具辅助生成后由团队筛选、调整与接入 | 团队原创；无第三方版权素材，允许随本项目提交与展示 |
 | `kitchen_floor_twin.png` | 关卡 2「双岛快餐店」厨房地板贴图 | 团队基于 `kitchen_floor.png` 做 Lab 色相旋转与配色调整，几何和纹理不变 | 团队原创衍生图；无第三方版权素材 |
-| `sprites/*.png`（21 张，32×32 / 64×64） | 7 类工位、4 种食材各加工状态、3 道菜品与厨师的像素图标 | 团队自绘（Python 脚本绘制，未使用第三方素材） | 团队原创，无第三方版权 |
+| `sprites/chef.png` | 玩家厨师角色图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/dish_burger.png` | 经典汉堡成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/dish_salad.png` | 田园沙拉成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/dish_steak.png` | 香煎牛排成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_beef_burnt.png` | 牛肉烧焦状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_beef_chopped.png` | 牛肉切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_beef_cooked.png` | 牛肉煎熟状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_beef_raw.png` | 牛肉生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_bun.png` | 面包生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_lettuce_chopped.png` | 生菜切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_lettuce_raw.png` | 生菜生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_plate.png` | 空餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_tomato_chopped.png` | 番茄切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_tomato_raw.png` | 番茄生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_board.png` | 切菜板工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_counter.png` | 普通台面工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_crate.png` | 取料箱工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_plate.png` | 餐盘架工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_serve.png` | 出餐口工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_stove.png` | 灶台工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_trash.png` | 垃圾桶工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 
 ## 3. 字体与音频
 
@@ -45,6 +77,7 @@
 
 ## 4. 核查说明
 
-- `Resources/` 中共有上表列出的 23 张 PNG 图片（2 张地板、21 张精灵）和本登记文件，无外部图标包、音乐、音效或字体文件。
+- `Resources/` 中共有上表列出的 23 张 PNG 图片（2 张地板、21 张 DeepSeek 生成精灵）和本登记文件，无外部图标包、音乐、音效或字体文件。
+- 21 张精灵均由 DeepSeek 生成，未使用第三方现成图库素材；最终文件经过团队筛选、尺寸整理和接入，具体使用条件遵循 DeepSeek 服务条款。
 - 若后续替换为 CC0、CC BY、OFL 等授权素材，应在本文件补充作者、原始链接、许可证版本和必要的署名文字后再提交。
 - 第三方引擎源码不进入团队源码目录；课程提交时按 README 的依赖获取步骤安装，并保留其原始许可证文件。
