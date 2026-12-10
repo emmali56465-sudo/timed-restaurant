@@ -47,6 +47,8 @@ class GameWorld {
   float GetTimeLimit() const { return config_.time_limit; }
   int GetTargetScore() const { return config_.target_score; }
   bool IsCleared() const { return GetScore() >= config_.target_score; }
+  int GetCurrentCombo() const;
+  int GetMaxCombo() const;
 
   // 汇总本局结算数据（供 ResultScene 使用）。
   GameResult GetResult() const;

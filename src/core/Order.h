@@ -51,6 +51,8 @@ class OrderManager {
   static constexpr std::size_t kDefaultMaxActiveOrders = 4;
   static constexpr float kDefaultSpawnInterval = 12.0f;
   static constexpr int kMaxTimeTipBonus = 30;
+  static constexpr int kComboBonusStep = 10;
+  static constexpr int kMaxComboBonus = 50;
 
   OrderManager(const RecipeBook& recipe_book,
                std::vector<RecipeId> allowed_recipes,
@@ -79,6 +81,9 @@ class OrderManager {
   int GetCompletedCount() const { return completed_count_; }
   int GetExpiredCount() const { return expired_count_; }
   int GetWrongServeCount() const { return wrong_serve_count_; }
+  int GetCurrentCombo() const { return current_combo_; }
+  int GetMaxCombo() const { return max_combo_; }
+  int GetComboBonus() const { return combo_bonus_; }
 
  private:
   RecipeId PickNextRecipe();
@@ -97,6 +102,9 @@ class OrderManager {
   int completed_count_ = 0;
   int expired_count_ = 0;
   int wrong_serve_count_ = 0;
+  int current_combo_ = 0;
+  int max_combo_ = 0;
+  int combo_bonus_ = 0;
 };
 
 }  // namespace restaurant

@@ -1,5 +1,6 @@
 #include "view/ResultScene.h"
 
+#include <algorithm>
 #include <new>
 #include <string>
 
@@ -83,22 +84,61 @@ bool ResultScene::init() {
   score_caption->setTextColor(Color4B(203, 212, 220, 255));
   addChild(score_caption, 2);
 
+  auto* combo_badge = DrawNode::create();
+  combo_badge->setPosition(origin);
+  combo_badge->drawSolidRect(
+      Vec2(visible_size.width * 0.5f - 220.0f,
+           visible_size.height * 0.355f),
+      Vec2(visible_size.width * 0.5f + 220.0f,
+           visible_size.height * 0.405f),
+      Color4F(0.95f, 0.73f, 0.30f, 0.13f));
+  combo_badge->drawRect(
+      Vec2(visible_size.width * 0.5f - 220.0f,
+           visible_size.height * 0.355f),
+      Vec2(visible_size.width * 0.5f + 220.0f,
+           visible_size.height * 0.405f),
+      Color4F(0.95f, 0.73f, 0.30f, 0.70f));
+  addChild(combo_badge, 2);
+
+  const std::string combo_stats =
+      "BEST COMBO  x" + std::to_string(result_.max_combo) +
+      "          COMBO BONUS  +" + std::to_string(result_.combo_bonus);
+  auto* combo_stats_label =
+      Label::createWithSystemFont(combo_stats, "Helvetica", 18);
+  combo_stats_label->setPosition(origin.x + visible_size.width * 0.5f,
+                                 origin.y + visible_size.height * 0.38f);
+  combo_stats_label->setTextColor(Color4B(255, 218, 121, 255));
+  addChild(combo_stats_label, 3);
+
   const std::string stats =
-      "Completed  " + std::to_string(result_.completed) +
-      "     Expired  " + std::to_string(result_.expired) +
-      "     Wrong/Burnt  " + std::to_string(result_.wrong);
+      "SERVED  " + std::to_string(result_.completed) +
+      "     EXPIRED  " + std::to_string(result_.expired) +
+      "     MISTAKES  " + std::to_string(result_.wrong);
   auto* stats_label = Label::createWithSystemFont(stats, "Helvetica", 19);
   stats_label->setPosition(origin.x + visible_size.width * 0.5f,
-                           origin.y + visible_size.height * 0.34f);
+                           origin.y + visible_size.height * 0.305f);
   stats_label->setTextColor(Color4B(190, 199, 207, 255));
   addChild(stats_label, 2);
+
+  const int score_gap = std::max(0, result_.target_score - result_.score);
+  const std::string target_note =
+      passed ? "TARGET CLEARED  |  SURPLUS +" +
+                   std::to_string(result_.score - result_.target_score)
+             : "POINTS TO TARGET  " + std::to_string(score_gap);
+  auto* target_note_label =
+      Label::createWithSystemFont(target_note, "Helvetica", 15);
+  target_note_label->setPosition(origin.x + visible_size.width * 0.5f,
+                                 origin.y + visible_size.height * 0.265f);
+  target_note_label->setTextColor(passed ? Color4B(127, 222, 154, 255)
+                                         : Color4B(241, 126, 118, 255));
+  addChild(target_note_label, 2);
 
   auto* replay_label = Label::createWithSystemFont("REPLAY LEVEL", "Helvetica", 24);
   replay_label->setTextColor(Color4B(255, 255, 255, 255));
   auto* replay = MenuItemLabel::create(
       replay_label, CC_CALLBACK_1(ResultScene::OnReplay, this));
   replay->setPosition(origin.x + visible_size.width * 0.39f,
-                      origin.y + visible_size.height * 0.23f);
+                      origin.y + visible_size.height * 0.19f);
 
   MenuItemLabel* next = nullptr;
   if (passed && result_.level == restaurant::LevelId::kStreetKitchen) {
@@ -107,7 +147,7 @@ bool ResultScene::init() {
     next = MenuItemLabel::create(
         next_label, CC_CALLBACK_1(ResultScene::OnNextLevel, this));
     next->setPosition(origin.x + visible_size.width * 0.50f,
-                      origin.y + visible_size.height * 0.23f);
+                      origin.y + visible_size.height * 0.19f);
   }
 
   auto* menu_label = Label::createWithSystemFont("MAIN MENU", "Helvetica", 22);
@@ -116,7 +156,7 @@ bool ResultScene::init() {
       menu_label, CC_CALLBACK_1(ResultScene::OnReturnMenu, this));
   menu->setPosition(origin.x + (next ? visible_size.width * 0.61f
                                     : visible_size.width * 0.50f),
-                    origin.y + visible_size.height * 0.23f);
+                    origin.y + visible_size.height * 0.19f);
 
   auto* actions = Menu::create(replay, next, menu, nullptr);
   actions->setPosition(Vec2::ZERO);
@@ -127,7 +167,7 @@ bool ResultScene::init() {
            : "R  Replay     Esc  Main menu",
       "Helvetica", 17);
   hint->setPosition(origin.x + visible_size.width * 0.5f,
-                    origin.y + visible_size.height * 0.13f);
+                    origin.y + visible_size.height * 0.09f);
   hint->setTextColor(Color4B(150, 161, 171, 255));
   addChild(hint, 2);
 

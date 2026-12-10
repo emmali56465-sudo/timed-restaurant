@@ -16,6 +16,8 @@ struct GameResult {
   int completed = 0;      // 成功交付的订单数
   int expired = 0;        // 超时未交付的订单数
   int wrong = 0;          // 错单 / 烧焦 / 无法识别的交付次数
+  int max_combo = 0;      // 本局最高连续正确交付数
+  int combo_bonus = 0;    // Combo 带来的额外加分
   int remaining_seconds = 0;  // 关卡结束时剩余秒数
   bool cleared = false;   // 是否达到目标分
   bool finished = false;  // 关卡是否已结束（倒计时归零）

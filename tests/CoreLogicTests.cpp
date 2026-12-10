@@ -414,8 +414,99 @@ void TestOrderManagerSchedulingAndPriority() {
   manager.Reset();
   ExpectTrue(manager.GetActiveOrders().empty() && manager.GetTotalScore() == 0 &&
                  manager.GetCompletedCount() == 0 && manager.GetExpiredCount() == 0 &&
-                 manager.GetWrongServeCount() == 0,
+                 manager.GetWrongServeCount() == 0 && manager.GetCurrentCombo() == 0 &&
+                 manager.GetMaxCombo() == 0 && manager.GetComboBonus() == 0,
              "Reset() should restore initial empty state");
+}
+
+void TestComboScoringAndBreaks() {
+  using restaurant::EventType;
+  using restaurant::GameEvent;
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::OrderManager;
+  using restaurant::Plate;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+
+  RecipeBook book;
+  GameEventBus bus;
+  std::vector<GameEvent> events;
+  bus.Subscribe([&events](const GameEvent& event) { events.push_back(event); });
+  OrderManager manager(book, {RecipeId::kGardenSalad}, 4, 30.0f);
+
+  auto make_salad = [] {
+    Plate plate;
+    plate.AddIngredient(
+        Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+    plate.AddIngredient(
+        Ingredient(IngredientType::kTomato, IngredientState::kChopped));
+    return plate;
+  };
+
+  for (int i = 0; i < 3; ++i) {
+    ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus),
+               "Combo test should spawn a salad order");
+  }
+
+  const auto first = manager.TryServe(make_salad(), bus);
+  ExpectTrue(first.result == restaurant::ServeResult::kSuccess &&
+                 manager.GetCurrentCombo() == 1 && manager.GetMaxCombo() == 1 &&
+                 manager.GetComboBonus() == 0,
+             "First successful serve should start a combo without a bonus");
+
+  const auto second = manager.TryServe(make_salad(), bus);
+  ExpectTrue(second.result == restaurant::ServeResult::kSuccess &&
+                 manager.GetCurrentCombo() == 2 && manager.GetMaxCombo() == 2 &&
+                 manager.GetComboBonus() == OrderManager::kComboBonusStep,
+             "Second consecutive serve should award the first combo bonus");
+  ExpectTrue(!events.empty() &&
+                 events.back().type == EventType::kOrderCompleted &&
+                 events.back().message.find("COMBO x2") != std::string::npos,
+             "Combo score event should expose the current streak to the HUD");
+
+  const auto third = manager.TryServe(make_salad(), bus);
+  ExpectTrue(third.result == restaurant::ServeResult::kSuccess &&
+                 manager.GetCurrentCombo() == 3 && manager.GetMaxCombo() == 3 &&
+                 manager.GetComboBonus() == OrderManager::kComboBonusStep * 3,
+             "Combo bonus should grow with each consecutive successful serve");
+
+  Plate steak_plate;
+  steak_plate.AddIngredient(
+      Ingredient(IngredientType::kBeef, IngredientState::kCooked));
+  const auto wrong = manager.TryServe(steak_plate, bus);
+  ExpectTrue(wrong.result == restaurant::ServeResult::kWrongOrder &&
+                 manager.GetCurrentCombo() == 0 && manager.GetMaxCombo() == 3,
+             "Wrong order should break the current combo but preserve the best");
+
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus),
+             "Combo test should spawn a fresh salad order after a break");
+  const auto restarted = manager.TryServe(make_salad(), bus);
+  ExpectTrue(restarted.result == restaurant::ServeResult::kSuccess &&
+                 manager.GetCurrentCombo() == 1,
+             "A successful serve after a break should restart the combo at one");
+
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus),
+             "Combo test should spawn an order that can expire");
+  manager.Update(50.0f, bus);
+  ExpectTrue(manager.GetExpiredCount() >= 1 && manager.GetCurrentCombo() == 0,
+             "An expired order should reset the active combo");
+
+  OrderManager burnt_manager(book, {RecipeId::kGardenSalad}, 4, 30.0f);
+  ExpectTrue(burnt_manager.SpawnOrder(RecipeId::kGardenSalad, bus),
+             "Burnt combo test should spawn a salad order");
+  burnt_manager.TryServe(make_salad(), bus);
+  ExpectTrue(burnt_manager.GetCurrentCombo() == 1,
+             "Burnt combo test should establish a streak");
+  Plate burnt_plate;
+  burnt_plate.AddIngredient(
+      Ingredient(IngredientType::kBeef, IngredientState::kBurnt));
+  const auto burnt = burnt_manager.TryServe(burnt_plate, bus);
+  ExpectTrue(burnt.result == restaurant::ServeResult::kBurntOrInvalid &&
+                 burnt_manager.GetCurrentCombo() == 0,
+             "Serving burnt or invalid food should break the combo");
 }
 
 }  // namespace
@@ -448,6 +539,7 @@ int main() {
   TestStoveCookingBurningAndTrashBin();
   TestRecipeBookMatching();
   TestOrderManagerSchedulingAndPriority();
+  TestComboScoringAndBreaks();
 
   if (g_failed_checks == 0) {
     std::cout << "[PASS] All core logic tests passed.\n";
