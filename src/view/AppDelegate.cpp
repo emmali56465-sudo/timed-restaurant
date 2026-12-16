@@ -22,7 +22,8 @@ bool AppDelegate::applicationDidFinishLaunching() {
     glview = GLViewImpl::createWithRect(
         "Timed Restaurant",
         cocos2d::Rect(0, 0, kDesignResolutionSize.width,
-                      kDesignResolutionSize.height));
+                      kDesignResolutionSize.height),
+        1.0f, true);
     director->setOpenGLView(glview);
   }
 
