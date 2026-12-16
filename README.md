@@ -3,8 +3,12 @@
 2026 年《程序设计范式》期末项目 — 选题二（参考《胡闹厨房》），基于 **C++17** 与 **Cocos2d-x 4.0** 开发。
 
 ## 文档索引
+- 期末项目设计文档：[docs/project_report.md](docs/project_report.md)
+- 游戏使用与操作教程：[docs/user_guide.md](docs/user_guide.md)
 - 架构与玩法设计：[docs/design_plan.md](docs/design_plan.md)
 - 三人团队分工与协作规范：[docs/team_plan.md](docs/team_plan.md)
+- Git 个人贡献统计：[docs/contributions.md](docs/contributions.md)
+- 第三方库与素材许可登记：[Resources/CREDITS.md](Resources/CREDITS.md)
 
 ---
 
@@ -69,13 +73,13 @@ ctest --test-dir build-tests --output-on-failure
 
 ---
 
-## 基本操作说明（开发中）
-- `W / A / S / D` 或方向键：移动角色
-- `Space` / `J`：拾取 / 放置 / 装盘 / 出餐
-- `K` / `E`：切配食材
-- `P` / `ESC`：暂停 / 继续
-- 主菜单 `SELECT LEVEL`：选择「街角小馆」或「双岛快餐店」
-- 暂停遮罩：继续游戏 / 重新开始 / 返回选关
-- 关卡计时结束后：进入结算界面，可重玩、进入下一关或返回主菜单
-- 嘿嘿嘿走过路过不要错过！我正在厨房胡闹，你也来加入吧!
-- 嘿嘿我又来喽！南腔北调啥菜都有，满汉全席样样齐全，只要给钱给的多，其他什么都好说！
+## 基本操作说明
+- **单人模式（1P SOLO）**：
+  - `W / A / S / D` 或方向键：移动角色
+  - `Space` / `J`：拾取 / 放置 / 装盘 / 出餐 / 丢弃垃圾
+  - 长按 `E` / `K`：在切菜板切配食材（约 2 秒）
+  - `P` / `ESC`：暂停 / 继续（同步冻结关卡、订单与加工计时）
+- **同屏双人协作模式（2P LOCAL CO-OP）**：在选关页点击模式横幅或按 `M` / `Tab` 切换
+  - **P1**：`W / A / S / D` 移动，`Space` / `F` 交互，长按 `E` 切配
+  - **P2**：方向键移动，`Enter` / `J` / `/` 交互，长按 `K` / `Right Shift` 切配
+- **完整玩法**：含 2 张原创厨房地图、5 种食材、8 类工位（含灶台与油炸锅）、4 道菜品（沙拉 / 牛排 / 汉堡 / 薯条）、多订单独立倒计时与连续出餐 Combo 奖励；详细步骤见 [docs/user_guide.md](docs/user_guide.md)。

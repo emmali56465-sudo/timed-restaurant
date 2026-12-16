@@ -19,7 +19,7 @@ inline LevelPresentation GetLevelPresentation(int level_id) {
         2,
         "TWIN-ISLAND DINER",
         "Fast-food service across two prep islands",
-        "Salad + Steak + Burger",
+        "Salad + Steak + Burger + Fries",
         650,
         150.0f,
     };
@@ -29,7 +29,7 @@ inline LevelPresentation GetLevelPresentation(int level_id) {
       1,
       "CORNER BISTRO",
       "A compact U-shaped kitchen with a clockwise route",
-      "Salad + Steak",
+      "Salad + Steak + Fries",
       400,
       120.0f,
   };

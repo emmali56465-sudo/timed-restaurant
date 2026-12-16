@@ -17,42 +17,44 @@
 
 | 成员 | GitHub 账号 | 核心负责模块 |
 | :--- | :--- | :--- |
-| **成员 A** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、7 类工位多态体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
-| **成员 B** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*` |
-| **成员 C** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、21 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
+| **成员 A** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、多态工位体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
+| **成员 B** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*`、油炸锅工位 `Fryer` 与薯条菜品扩展 |
+| **成员 C** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、27 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
 
 ---
 
 ## 2. 游戏规则与内容设计（对照选题二全部基础要求）
 
-### 2.1 食材状态机与 7 类工位
-游戏包含 **4 种食材**（生菜 `Lettuce`、番茄 `Tomato`、牛肉 `Beef`、面包 `Bun`），状态流转如下：
+### 2.1 食材状态机与 8 类工位
+游戏包含 **5 种食材**（生菜 `Lettuce`、番茄 `Tomato`、牛肉 `Beef`、面包 `Bun`、土豆 `Potato`），状态流转如下：
 
 ```mermaid
 stateDiagram-v2
     [*] --> kRaw
     kRaw --> kChopped: 切菜板 ChoppingBoard (按住 E/K 切配 2s)
-    kChopped --> kCooked: 灶台 Stove (自动加热 4s，绿色进度条)
-    kCooked --> kBurnt: 灶台超时 5s 未取出 (红色警告闪烁 -> 烧焦)
+    kChopped --> kCooked: 灶台 Stove (牛肉煎制 4s) / 油炸锅 Fryer (土豆炸制 3s)
+    kCooked --> kBurnt: 灶台超时 5s 或油炸锅超时 4s 未取出 (红框闪烁 -> 烧焦)
     kBurnt --> [*]: 垃圾桶 TrashBin 丢弃或清空餐盘
 ```
 
-7 类工位具备完全不同的交互行为：
-1. **取料箱 (`IngredientCrate`)**：空手交互无限生成对应种类的 `kRaw` 食材；箱顶也可临时放物。
-2. **切菜板 (`ChoppingBoard`)**：仅接受可切食材（生菜/番茄/牛肉）；按住切配键推进进度（不烧焦）；切好后可直接拿盘装走。
-3. **灶台 (`Stove`)**：仅接受已切好的牛肉（`kChopped`）；自动计时加热并显示可见进度条，熟后进入 5 秒宽限期（红色警告闪烁），超时变为 `kBurnt` 并广播 `kItemBurnt` 事件。
-4. **普通台面 (`Counter`)**：临时放物、取物及双向装盘合并（无论盘子在手里还是台面上）。
-5. **餐盘架 (`PlateDispenser`)**：提供干净空餐盘，出餐后自动回收循环使用。
-6. **出餐口 (`ServingWindow`)**：仅接受非空餐盘，触发菜谱匹配与订单结算并回收餐盘。
-7. **垃圾桶 (`TrashBin`)**：手持食材直接销毁；手持餐盘清空盘中内容（含烧焦物）并保留干净餐盘。
+8 类工位具备完全不同的交互行为：
+1. **取料箱 (`IngredientCrate`)**：空手交互无限生成对应种类的 `kRaw` 食材（共 5 种）；箱顶也可临时放物。
+2. **切菜板 (`ChoppingBoard`)**：仅接受可切食材（生菜/番茄/牛肉/土豆）；按住切配键推进进度（不烧焦）；切好后可直接拿盘装走。
+3. **灶台 (`Stove`)**：仅接受已切好的牛肉（`kChopped`）；自动计时加热（4s）并显示可见进度条，熟后进入 5 秒宽限期（红色警告闪烁），超时变为 `kBurnt` 并广播 `kItemBurnt` 事件。
+4. **油炸锅 (`Fryer`，可选加分项·新加工方式)**：仅接受已切好的土豆（`kChopped`）；自动计时炸制（3s），熟后进入 4 秒更紧凑的宽限期（红色警告闪烁），超时变为 `kBurnt` 并广播 `kItemBurnt` 事件。
+5. **普通台面 (`Counter`)**：临时放物、取物及双向装盘合并（无论盘子在手里还是台面上）。
+6. **餐盘架 (`PlateDispenser`)**：提供干净空餐盘，出餐后自动回收循环使用。
+7. **出餐口 (`ServingWindow`)**：仅接受非空餐盘，触发菜谱匹配与订单结算并回收餐盘。
+8. **垃圾桶 (`TrashBin`)**：手持食材直接销毁；手持餐盘清空盘中内容（含烧焦物）并保留干净餐盘。
 
 ### 2.2 菜谱与装盘判定
-`RecipeBook` 内置 **3 道递进菜品**（忽略食材放入餐盘的先后顺序，空盘或含烧焦物判无效）：
+`RecipeBook` 内置 **4 道递进菜品**（忽略食材放入餐盘的先后顺序，空盘或含烧焦物判无效）：
 
 | 菜品 | 所需食材与状态 | 规则覆盖说明 | 基础分 | 订单时长 |
 | :--- | :--- | :--- | :---: | :---: |
 | **Garden Salad（田园沙拉）** | `Lettuce(Chopped)` + `Tomato(Chopped)` | 合并 2 种食材 | 100 | 45s |
-| **Pan-Seared Steak（香煎牛排）** | `Beef(Cooked)` | 依次经过 **切配 → 加热** 两类工位 | 150 | 55s |
+| **French Fries（炸薯条）** | `Potato(Cooked)` | 依次经过 **切配 → 油炸锅** 两类工位（新加工方式） | 120 | 50s |
+| **Pan-Seared Steak（香煎牛排）** | `Beef(Cooked)` | 依次经过 **切配 → 灶台加热** 两类工位 | 150 | 55s |
 | **Classic Burger（经典汉堡）** | `Bun(Raw)` + `Beef(Cooked)` + `Lettuce(Chopped)` | 多食材合并 + 多工位协作 | 220 | 70s |
 
 每道菜谱携带 `prep_summary` 字段，HUD 订单卡片实时展示所需食材与加工方式。
@@ -66,8 +68,8 @@ stateDiagram-v2
 - **连续出餐奖励（可选加分项）**：连续正确交付第 2 单起触发 `COMBO x2, x3...`，每连击额外奖励 `+10` 分（单单连击加成封顶 `+50` 分）；若出现错单、烧焦或任意订单超时，当前连击归零，同时保留本局最高连击 `max_combo` 展示于结算界面。
 
 ### 2.4 两张原创厨房地图与暂停/重开机制
-- **关卡 1 · Street Kitchen（街角小馆）**：U 型环绕紧凑动线（取料→切配→加热→装盘→出餐顺时针排布），订单池为 `Garden Salad + Pan-Seared Steak`，限时 120s，目标分 400。
-- **关卡 2 · Twin Island（双岛快餐店）**：中央左右两座 `2×2` 岛台分隔备料加热区与取料装盘区，订单池新增 `Classic Burger`，限时 150s，目标分 650。
+- **关卡 1 · Street Kitchen（街角小馆）**：U 型环绕紧凑动线（取料→切配→油炸/煎制→装盘→出餐顺时针排布），订单池为 `Garden Salad + Pan-Seared Steak + French Fries`，限时 120s，目标分 400。
+- **关卡 2 · Twin Island（双岛快餐店）**：中央左右两座 `2×2` 岛台分隔备料加热区与取料装盘区，订单池新增 `Classic Burger`（共 4 道菜），限时 150s，目标分 650。
 - **统一时钟保证**：`GameWorld::Tick(dt)` 是关卡倒计时、订单倒计时与所有工位加工计时的唯一驱动入口；`Pause()` 将状态切为 `kPaused` 后整帧跳过 `Tick()` 与输入，**结构上保证暂停时三类计时严格同步冻结**；`Reset()` 重建地图、工位、玩家与订单管理器，彻底恢复关卡初始状态。
 
 ---
@@ -145,6 +147,7 @@ classDiagram
     class IngredientCrate
     class ChoppingBoard
     class Stove
+    class Fryer
     class PlateDispenser
     class ServingWindow
     class TrashBin
@@ -176,6 +179,7 @@ classDiagram
     Station <|-- IngredientCrate
     Station <|-- ChoppingBoard
     Station <|-- Stove
+    Station <|-- Fryer
     Station <|-- PlateDispenser
     Station <|-- ServingWindow
     Station <|-- TrashBin
@@ -216,8 +220,8 @@ sequenceDiagram
 
 ### 3.4 扩展性分析（答辩设计考量）
 - **新增一道菜**：只需在 `Types.h` 增加枚举值并在 `RecipeBook` 构造函数中调用 `RegisterRecipe(...)` 注册一条数据记录，**无需改动任何工位、订单匹配或出餐逻辑**。
-- **新增一种工位**（如油炸锅 / 外带打包台）：新增 `Station` 派生类并重写 `Interact()` / `Update()`，在 `GameWorld::BuildStations()` 注册映射即可（符合开闭原则 OCP）。
-- **新增一张地图**：在 `LevelConfig.cpp` 的 `LoadLevel()` 中增加新关卡配置，`Validate()` 自动校验 4 种取料箱、7 类工位和出生点合法性。
+- **新增一种工位**（如本项目实际落地的 **油炸锅 `Fryer`**，或未来扩展的外带打包台）：新增 `Station` 派生类并重写 `Interact()` / `Update()`，在 `GameWorld::BuildStations()` 注册映射即可（符合开闭原则 OCP）。
+- **新增一张地图**：在 `LevelConfig.cpp` 的 `LoadLevel()` 中增加新关卡配置，`Validate()` 自动校验 5 种取料箱、8 类工位和出生点合法性。
 
 ---
 
@@ -225,7 +229,7 @@ sequenceDiagram
 
 | C++ 特性 | 代码使用位置 | 解决的设计问题与设计动机 |
 | :--- | :--- | :--- |
-| **1. 继承与多态（虚函数 / 纯虚接口）** | `src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`GameWorld::Tick()` | 用 `Item` 和 `Station` 抽象基类统一 2 类物品与 7 类工位，`GameWorld` 只需遍历 `std::vector<std::unique_ptr<Station>>` 多态调用 `Interact()` / `Update()`，彻底消除庞大的类型分支。 |
+| **1. 继承与多态（虚函数 / 纯虚接口）** | `src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`GameWorld::Tick()` | 用 `Item` 和 `Station` 抽象基类统一 2 类物品与 8 类工位，`GameWorld` 只需遍历 `std::vector<std::unique_ptr<Station>>` 多态调用 `Interact()` / `Update()`，彻底消除庞大的类型分支。 |
 | **2. 智能指针与移动语义（`std::unique_ptr` + `std::move`）** | `Station::item_`、`GameWorld::held_`、`Counter::Interact()` | 用 `unique_ptr` 在编译期强制表达“物品同一时间只能被角色或某个工位唯一持有”的业务约束，物品传递通过 `std::move` 转移所有权，杜绝复制 Bug 与内存泄漏。 |
 | **3. STL 容器与算法** | `Plate::HasBurnt()`（`std::any_of`）、`RecipeBook::MatchesSpecs()`（`std::sort`）、`OrderManager::Update()`（`std::remove_if`） | 简洁高效地实现餐盘烧焦检测、忽略装盘顺序的菜谱多重集合比对、以及批量清理超时订单，降低手写循环出错风险。 |
 | **4. 强类型枚举与运算符重载** | `src/core/Types.h`（`enum class`、`GridPos` / `Vec2f` / `IngredientSpec` 的 `operator==`/`+`/`-`/`*`） | 防止枚举隐式转整型带来的误用；为坐标向量与食材规格重载运算符，使碰撞计算和菜谱比对表达直观。 |
@@ -240,16 +244,19 @@ sequenceDiagram
    - 在选关页点击模式横幅或按 `M / Tab` 切换 **1P 单人 / 2P 同屏双人协作**（重玩与下一关自动保持模式）。
    - P1（`WASD + Space/F + E`，黄色高亮）与 P2（`方向键 + Enter/J + K/RightShift`，青色高亮 + 暖橙厨师）各自拥有独立位置、朝向、手持物槽与工位高亮框，可真正配合完成同一道菜（如 P1 切配、P2 装盘出餐）。
    - **架构扩展性印证**：由于 `Station::Interact(std::unique_ptr<Item>&, GameEventBus&)` 预先解耦了 `Player`，扩展为双人协作时 `Item` / `Station` / `Recipe` / `Order` 全部零改动。
-2. **连续出餐奖励（Combo）**：连续正确交付触发 `COMBO x2+` 额外加分，HUD 实时展示连击数、结算页展示最高连击与连击总加分；错单/烧焦/超时断连。
-3. **独立单元测试（代码质量加分）**：`tests/CoreLogicTests.cpp` 包含 **14 组自动化测试**，覆盖坐标运算符、事件总线、食材状态机、餐盘上限与多态拷贝、7 类工位交互、加热进度与超时烧焦、3 道菜谱乱序匹配、多订单最短时间优先结算、Combo 增减与断连、双地图配置与异常抛出、暂停同步冻结/重开/结束结算、工位相邻探测兜底，以及**双人同屏协作合力出餐全流程**。
+2. **新的加工方式：油炸锅工位与薯条菜品（选题二可选功能）**：
+   - 在 `Station` 多态体系上直接扩展第 8 类工位 `Fryer`（油炸锅）与第 5 种食材 `Potato`（土豆）、第 4 道菜 `French Fries`（炸薯条）：切好的土豆放入油炸锅自动炸制 `3s`、熟后宽限期 `4s`（比灶台节奏更紧凑），超时烧焦并广播 `kItemBurnt` 事件。
+   - **开闭原则实证**：新增油炸锅与薯条无需修改 `OrderManager` 或既有 7 类工位，直接融入现有订单、连击、暂停冻结与双人协作体系。
+3. **连续出餐奖励（Combo，选题二可选功能）**：连续正确交付触发 `COMBO x2+` 额外加分，HUD 实时展示连击数、结算页展示最高连击与连击总加分；错单/烧焦/超时断连。
+4. **独立单元测试（代码质量加分）**：`tests/CoreLogicTests.cpp` 包含 **15 组自动化测试**，覆盖坐标运算符、事件总线、食材状态机、餐盘上限与多态拷贝、8 类工位交互、灶台与油炸锅加热/炸制进度及超时烧焦、4 道菜谱乱序匹配、多订单最短时间优先结算、Combo 增减与断连、双地图配置与异常抛出、暂停同步冻结/重开/结束结算、工位相邻探测兜底，以及**双人同屏协作合力出餐全流程**。
    - **核查命令**：
      ```bash
      cmake -S . -B build-tests -DBUILD_GAME=OFF -DBUILD_TESTS=ON
      cmake --build build-tests -j
      ctest --test-dir build-tests --output-on-failure
      ```
-4. **跨平台构建与体验优化**：同一套 `CMakeLists.txt` 支持 macOS（Apple Silicon + Rosetta `x86_64`，含 `proj.mac/MacImeFix.mm` 自动切回英文输入法避免中文候选框干扰）与 Windows（Visual Studio CMake）双平台编译运行，支持窗口自由缩放与最大化。
-5. **规范 Git 协作实践**：全程通过功能分支与 PR（PR #1 ~ #13）合并至 `main`，三位成员均有清晰、持续的个人提交记录。
+5. **跨平台构建与体验优化**：同一套 `CMakeLists.txt` 支持 macOS（Apple Silicon + Rosetta `x86_64`，含 `proj.mac/MacImeFix.mm` 自动切回英文输入法避免中文候选框干扰）与 Windows（Visual Studio CMake）双平台编译运行，支持窗口自由缩放与最大化。
+6. **规范 Git 协作实践**：全程通过功能分支与 PR（PR #1 ~ #15）合并至 `main`，三位成员均有清晰、持续的个人提交记录。
 
 ---
 
@@ -257,12 +264,13 @@ sequenceDiagram
 
 ### 6.1 第三方库与美术素材声明
 - 第三方引擎 **Cocos2d-x 4.0（MIT License）** 及官方预编译依赖单独存放于 `third_party/cocos2d/`，与团队编写的 `src/` 目录严格分离。
-- 项目使用的全部 21 张精灵图片及 2 张厨房地板贴图均为团队自制像素/2D 资源，来源、用途与许可已逐条登记于 [Resources/CREDITS.md](../Resources/CREDITS.md)。
+- 项目使用的全部 32 张 PNG 素材（2 张厨房地板贴图、27 张像素精灵图、3 张 UI 场景背景图）及跨平台系统字体均已逐条登记来源、用途与许可于 [Resources/CREDITS.md](../Resources/CREDITS.md)。
 
 ### 6.2 AI 辅助开发说明
-本项目在架构设计、部分核心类实现与构建排错过程中使用了 AI 编程助手辅助，具体涉及模块如下：
+本项目在架构设计、部分核心类实现、双人协作/界面美化与构建排错过程中使用了 AI 编程助手辅助，具体涉及模块如下：
 - 工程骨架与构建配置：`CMakeLists.txt`、`proj.mac/MacImeFix.mm`、`.clang-format`
-- 核心逻辑辅助：`src/core/Types.h`、`src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`src/core/Recipe.h/.cpp`、`src/core/Order.h/.cpp`、`tests/CoreLogicTests.cpp`
-- 文档框架整理：`docs/design_plan.md`、`docs/team_plan.md`、`docs/project_report.md`
+- 核心逻辑辅助：`src/core/Types.h`、`src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`src/core/Recipe.h/.cpp`、`src/core/Order.h/.cpp`、`src/core/GameWorld.cpp`（双人协作槽位扩展）、`tests/CoreLogicTests.cpp`
+- 界面表现与美术辅助：`src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp`（双人渲染与盘内食材显示优化）、以及 3 张 UI 背景图与像素精灵生成
+- 文档框架整理：`docs/design_plan.md`、`docs/team_plan.md`、`docs/project_report.md`、`docs/user_guide.md`
 
 团队成员已完整审阅、理解并测试上述全部代码的执行逻辑、模块交互与边界条件，可结合源码在答辩中独立解释设计细节；相关 AI 对话记录将随期末材料一并提交。
