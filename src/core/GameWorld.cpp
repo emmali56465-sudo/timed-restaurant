@@ -49,6 +49,9 @@ void GameWorld::BuildStations(bool legacy) {
       case StationType::kStove:
         stations_.push_back(std::make_unique<Stove>(tile.pos));
         break;
+      case StationType::kFryer:
+        stations_.push_back(std::make_unique<Fryer>(tile.pos));
+        break;
       case StationType::kCounter:
         stations_.push_back(std::make_unique<Counter>(tile.pos));
         break;

@@ -294,7 +294,7 @@ void TestRecipeBookMatching() {
   using restaurant::RecipeId;
 
   RecipeBook book;
-  ExpectTrue(book.GetAllRecipes().size() == 3, "RecipeBook should register 3 default recipes");
+  ExpectTrue(book.GetAllRecipes().size() == 4, "RecipeBook should register 4 default recipes");
 
   // 1. 田园沙拉（反向装盘顺序也应匹配）
   Plate salad_plate;
@@ -541,8 +541,8 @@ void TestTwoLevelConfigsAndInvalidLevelException() {
 
   ExpectTrue(street.target_score != twin.target_score,
              "Two maps should have distinct target scores");
-  ExpectTrue(street.order_pool.size() == 2 && twin.order_pool.size() == 3,
-             "Street Kitchen should serve 2 recipes and Twin Island should serve 3");
+  ExpectTrue(street.order_pool.size() == 3 && twin.order_pool.size() == 4,
+             "Street Kitchen should serve 3 recipes and Twin Island should serve 4");
 
   bool twin_has_burger = false;
   for (const auto id : twin.order_pool) {
@@ -740,6 +740,83 @@ void TestTwoPlayerCoopCollaboration() {
              "Reset must restore clean 2P initial state");
 }
 
+// 油炸锅：土豆切条 -> 炸熟 -> 装盘匹配薯条菜谱；炸过头会烧焦。
+void TestFryerCookingAndFriesRecipe() {
+  using restaurant::EventType;
+  using restaurant::Fryer;
+  using restaurant::GameEvent;
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::Item;
+  using restaurant::Plate;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+  using restaurant::Stove;
+
+  GameEventBus bus;
+  std::vector<GameEvent> events;
+  bus.Subscribe([&events](const GameEvent& e) { events.push_back(e); });
+
+  Fryer fryer({0, 1}, 3.0f, 4.0f);
+  Stove stove({1, 1});
+
+  // 生土豆不能直接下锅，也不能走灶台路径
+  std::unique_ptr<Item> hand =
+      std::make_unique<Ingredient>(IngredientType::kPotato, IngredientState::kRaw);
+  ExpectTrue(!static_cast<const Ingredient*>(hand.get())->CanCook(),
+             "Potato must not be cookable on the stove");
+  ExpectTrue(!stove.Interact(hand, bus), "Stove should reject raw potato");
+  ExpectTrue(!fryer.Interact(hand, bus), "Raw potato cannot be fried");
+  ExpectTrue(hand != nullptr, "Rejected raw potato should remain in hand");
+
+  // 切好的土豆可以下锅
+  static_cast<Ingredient*>(hand.get())->Chop();
+  ExpectTrue(!static_cast<const Ingredient*>(hand.get())->CanCook(),
+             "Chopped potato still must not be cookable on the stove");
+  ExpectTrue(fryer.Interact(hand, bus), "Chopped potato should be placed in fryer");
+  ExpectTrue(hand == nullptr && fryer.IsOccupied(), "Fryer should hold the potato");
+
+  // 炸满 3 秒：变熟、进入烧焦倒计时，但还不该发烧焦事件
+  fryer.Update(3.0f, bus);
+  const auto* fried = static_cast<const Ingredient*>(fryer.GetItem());
+  ExpectTrue(fried != nullptr && fried->GetState() == IngredientState::kCooked,
+             "Potato should be cooked at exactly fry_duration");
+  ExpectTrue(fryer.IsBurningWarning(), "Cooked fries should trigger burn warning");
+  const auto burn_events_before = std::count_if(
+      events.begin(), events.end(),
+      [](const GameEvent& e) { return e.type == EventType::kItemBurnt; });
+  ExpectTrue(burn_events_before == 0,
+             "Reaching cooked state must not emit burn event yet");
+
+  // 装盘并匹配薯条菜谱
+  Plate plate;
+  ExpectTrue(plate.AddIngredient(*fried), "Cooked fries should be plateable");
+  RecipeBook book;
+  const auto matched = book.Match(plate);
+  ExpectTrue(matched.has_value() && *matched == RecipeId::kFrenchFries,
+             "Plate with cooked potato should match French Fries");
+
+  // 再放满宽限期：刚好烧焦并只发一次事件
+  fryer.Update(4.0f, bus);
+  const auto* burnt = static_cast<const Ingredient*>(fryer.GetItem());
+  ExpectTrue(burnt != nullptr && burnt->IsBurnt(),
+             "Fries left in fryer for the full grace period should burn");
+  const auto burn_count = std::count_if(
+      events.begin(), events.end(),
+      [](const GameEvent& e) { return e.type == EventType::kItemBurnt; });
+  ExpectTrue(burn_count == 1, "Burning should emit exactly one kItemBurnt event");
+
+  // 已经烧焦后再 Update 不应重复发事件
+  fryer.Update(2.0f, bus);
+  const auto burn_count_after = std::count_if(
+      events.begin(), events.end(),
+      [](const GameEvent& e) { return e.type == EventType::kItemBurnt; });
+  ExpectTrue(burn_count_after == burn_count,
+             "Repeated updates on burnt food must not emit more events");
+}
+
 int main() {
   TestGameWorldDelivery();
   TestTwoLevelConfigsAndInvalidLevelException();
@@ -752,6 +829,7 @@ int main() {
   TestPlateOperationsAndPolymorphism();
   TestPhase1StationsWorkflow();
   TestStoveCookingBurningAndTrashBin();
+  TestFryerCookingAndFriesRecipe();
   TestRecipeBookMatching();
   TestOrderManagerSchedulingAndPriority();
   TestComboScoringAndBreaks();

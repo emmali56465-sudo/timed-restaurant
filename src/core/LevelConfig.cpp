@@ -48,7 +48,7 @@ void Validate(const LevelConfig& config) {
                               static_cast<int>(std::floor(config.spawn_p2.y))};
   assert(!HasTileAt(config.tiles, spawn_p2_tile));
 
-  bool seen[4] = {false, false, false, false};
+  bool seen[5] = {false, false, false, false, false};
   int crate_count = 0;
   for (const auto& tile : config.tiles) {
     if (tile.type != S::kIngredientCrate) continue;
@@ -58,13 +58,15 @@ void Validate(const LevelConfig& config) {
       case IngredientType::kTomato: seen[1] = true; break;
       case IngredientType::kBeef: seen[2] = true; break;
       case IngredientType::kBun: seen[3] = true; break;
+      case IngredientType::kPotato: seen[4] = true; break;
     }
   }
-  assert(crate_count == 4);
-  assert(seen[0] && seen[1] && seen[2] && seen[3]);
+  assert(crate_count == 5);
+  assert(seen[0] && seen[1] && seen[2] && seen[3] && seen[4]);
 
   assert(HasStation(config.tiles, S::kChoppingBoard));
   assert(HasStation(config.tiles, S::kStove));
+  assert(HasStation(config.tiles, S::kFryer));
   assert(HasStation(config.tiles, S::kCounter));
   assert(HasStation(config.tiles, S::kPlateDispenser));
   assert(HasStation(config.tiles, S::kServingWindow));
@@ -87,13 +89,17 @@ LevelConfig LoadLevel(LevelId level) {
       config.time_limit = 120.0f;
       config.target_score = 400;
       config.order_interval = 22.0f;
-      config.order_pool = {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak};
+      config.order_pool = {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak,
+                            RecipeId::kFrenchFries};
       config.tiles = {
           {{2, 7}, S::kIngredientCrate, IngredientType::kLettuce},
           {{3, 7}, S::kIngredientCrate, IngredientType::kTomato},
           {{4, 7}, S::kIngredientCrate, IngredientType::kBeef},
           {{5, 7}, S::kIngredientCrate, IngredientType::kBun},
+          // 土豆箱与油炸锅插入北排空位，玩家从 y=6 一侧操作。
+          {{6, 7}, S::kIngredientCrate, IngredientType::kPotato},
           {{7, 7}, S::kChoppingBoard},
+          {{8, 7}, S::kFryer},
           {{9, 7}, S::kStove},
           {{11, 7}, S::kCounter},
           {{13, 7}, S::kPlateDispenser},
@@ -112,8 +118,11 @@ LevelConfig LoadLevel(LevelId level) {
       config.target_score = 650;
       config.order_interval = 18.0f;
       config.order_pool = {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak,
-                           RecipeId::kClassicBurger};
+                           RecipeId::kClassicBurger, RecipeId::kFrenchFries};
       config.tiles = {
+          // 左岛南侧新增土豆箱与油炸锅，玩家从 y=3 一侧操作。
+          {{4, 4}, S::kIngredientCrate, IngredientType::kPotato},
+          {{5, 4}, S::kFryer},
           {{4, 5}, S::kIngredientCrate, IngredientType::kLettuce},
           {{5, 5}, S::kIngredientCrate, IngredientType::kTomato},
           {{4, 6}, S::kChoppingBoard},

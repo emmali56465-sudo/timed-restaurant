@@ -299,6 +299,100 @@ bool Stove::IsBurningWarning() const {
 }
 
 // ============================================================================
+// Fryer
+// ============================================================================
+
+Fryer::Fryer(GridPos pos, float fry_duration, float burn_grace_duration)
+    : Station(StationType::kFryer, pos),
+      fry_duration_(fry_duration),
+      burn_grace_duration_(burn_grace_duration) {}
+
+bool Fryer::Interact(std::unique_ptr<Item>& held_item,
+                     GameEventBus& event_bus) {
+  if (!item_ && !held_item) {
+    EmitWarning(event_bus, "Place chopped potato in the fryer");
+    return false;
+  }
+  if (item_ && !held_item) {
+    held_item = std::move(item_);
+    fry_elapsed_ = 0.0f;
+    burn_elapsed_ = 0.0f;
+    return true;
+  }
+  if (!item_ && held_item) {
+    if (held_item->GetCategory() == ItemCategory::kIngredient) {
+      const auto* ingredient = static_cast<const Ingredient*>(held_item.get());
+      if (ingredient->CanFry()) {
+        item_ = std::move(held_item);
+        fry_elapsed_ = 0.0f;
+        burn_elapsed_ = 0.0f;
+        return true;
+      }
+    }
+    EmitWarning(event_bus, "Only chopped potato can be fried");
+    return false;
+  }
+  if (item_->GetCategory() == ItemCategory::kIngredient &&
+      held_item->GetCategory() == ItemCategory::kPlate) {
+    if (TryCombineWithPlate(held_item, event_bus)) {
+      fry_elapsed_ = 0.0f;
+      burn_elapsed_ = 0.0f;
+      return true;
+    }
+    return false;
+  }
+  EmitWarning(event_bus, "Fryer is already occupied");
+  return false;
+}
+
+void Fryer::Update(float dt, GameEventBus& event_bus) {
+  if (dt <= 0.0f || !item_ || item_->GetCategory() != ItemCategory::kIngredient) {
+    return;
+  }
+  auto* ingredient = static_cast<Ingredient*>(item_.get());
+  if (ingredient->CanFry()) {
+    fry_elapsed_ += dt;
+    if (fry_elapsed_ >= fry_duration_) {
+      const float overflow = fry_elapsed_ - fry_duration_;
+      ingredient->MarkFried();
+      fry_elapsed_ = fry_duration_;
+      burn_elapsed_ += overflow;
+    }
+  } else if (ingredient->GetState() == IngredientState::kCooked) {
+    burn_elapsed_ += dt;
+  }
+
+  if (ingredient->GetState() == IngredientState::kCooked &&
+      burn_elapsed_ >= burn_grace_duration_) {
+    ingredient->MarkBurnt();
+    burn_elapsed_ = burn_grace_duration_;
+    event_bus.Emit({EventType::kItemBurnt, "Food burnt in the fryer!", 0, pos_});
+  }
+}
+
+std::optional<float> Fryer::GetProgress() const {
+  if (!item_ || item_->GetCategory() != ItemCategory::kIngredient) {
+    return std::nullopt;
+  }
+  const auto* ingredient = static_cast<const Ingredient*>(item_.get());
+  if (ingredient->CanFry()) {
+    return std::clamp(fry_elapsed_ / fry_duration_, 0.0f, 1.0f);
+  }
+  if (ingredient->GetState() == IngredientState::kCooked) {
+    return std::clamp(burn_elapsed_ / burn_grace_duration_, 0.0f, 1.0f);
+  }
+  return std::nullopt;
+}
+
+bool Fryer::IsBurningWarning() const {
+  if (!item_ || item_->GetCategory() != ItemCategory::kIngredient) {
+    return false;
+  }
+  const auto* ingredient = static_cast<const Ingredient*>(item_.get());
+  return ingredient->GetState() == IngredientState::kCooked;
+}
+
+// ============================================================================
 // PlateDispenser
 // ============================================================================
 

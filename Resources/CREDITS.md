@@ -47,6 +47,7 @@
 | `kitchen_floor_twin.png` | 关卡 2「双岛快餐店」厨房地板贴图 | 团队基于 `kitchen_floor.png` 做 Lab 色相旋转与配色调整，几何和纹理不变 | 团队原创衍生图；无第三方版权素材 |
 | `sprites/chef.png` | 玩家厨师角色图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/dish_burger.png` | 经典汉堡成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/dish_fries.png` | 薯条成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/dish_salad.png` | 田园沙拉成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/dish_steak.png` | 香煎牛排成品餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_beef_burnt.png` | 牛肉烧焦状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
@@ -57,11 +58,16 @@
 | `sprites/item_lettuce_chopped.png` | 生菜切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_lettuce_raw.png` | 生菜生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_plate.png` | 空餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_potato_raw.png` | 土豆生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_potato_chopped.png` | 土豆切条状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_potato_cooked.png` | 薯条炸熟状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_potato_burnt.png` | 薯条烧焦状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_tomato_chopped.png` | 番茄切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_tomato_raw.png` | 番茄生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_board.png` | 切菜板工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_counter.png` | 普通台面工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_crate.png` | 取料箱工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_fryer.png` | 油炸锅工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_plate.png` | 餐盘架工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_serve.png` | 出餐口工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_stove.png` | 灶台工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |

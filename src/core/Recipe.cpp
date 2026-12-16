@@ -50,6 +50,17 @@ RecipeBook::RecipeBook() {
       220,
       70.0f,
   });
+
+  RegisterRecipe({
+      RecipeId::kFrenchFries,
+      "French Fries",
+      {
+          {IngredientType::kPotato, IngredientState::kCooked},
+      },
+      "Chop Potato + Fry",
+      120,
+      50.0f,
+  });
 }
 
 void RecipeBook::RegisterRecipe(Recipe recipe) {
