@@ -290,11 +290,12 @@ bool GameScene::init() {
 
   auto* keyboard = EventListenerKeyboard::create();
   keyboard->onKeyPressed = [this](EventKeyboard::KeyCode key, Event*) {
-    if (!held_.insert(key).second || result_shown_ || !world_) {
+    if (result_shown_ || !world_) {
       return;
     }
 
     using Key = EventKeyboard::KeyCode;
+    // 单次触发按键不放入 held_ 集合，彻底避免失焦漏掉释放事件后按键卡死。
     if (key == Key::KEY_ESCAPE || key == Key::KEY_P) {
       TogglePause();
       return;
@@ -303,18 +304,25 @@ bool GameScene::init() {
       return;
     }
 
-    if (key == Key::KEY_SPACE) {
+    if (key == Key::KEY_SPACE || key == Key::KEY_J) {
       world_->Interact();
       UpdateHud();
-    } else if (key == Key::KEY_1) {
+      return;
+    }
+    if (key == Key::KEY_1) {
       result_shown_ = true;
       Director::getInstance()->replaceScene(
           GameScene::createLevelScene(LevelId::kStreetKitchen));
-    } else if (key == Key::KEY_2) {
+      return;
+    }
+    if (key == Key::KEY_2) {
       result_shown_ = true;
       Director::getInstance()->replaceScene(
           GameScene::createLevelScene(LevelId::kTwinIsland));
+      return;
     }
+
+    held_.insert(key);
   };
   keyboard->onKeyReleased = [this](EventKeyboard::KeyCode key, Event*) {
     held_.erase(key);

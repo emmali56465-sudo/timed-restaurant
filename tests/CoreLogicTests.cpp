@@ -638,10 +638,34 @@ void TestGameWorldPauseResumeResetAndFinish() {
   ExpectTrue(saw_finish_event, "Finishing level must emit kLevelFinished event");
 }
 
+void TestFacingStationNearbyFallback() {
+  using restaurant::KitchenMap;
+  using restaurant::LevelId;
+  using restaurant::LoadLevel;
+  using restaurant::Player;
+  using restaurant::StationType;
+
+  const KitchenMap map(LoadLevel(LevelId::kStreetKitchen));
+
+  // 站在生菜箱 (2,7) 正下方并横向向右移动（面朝右而非面朝上），仍应选中紧贴的生菜箱
+  Player near_crate({2.4f, 6.65f});
+  near_crate.Move({1.0f, 0.0f}, 0.02f, map.Solids());
+  const auto* target = map.FacingStation(near_crate);
+  ExpectTrue(target != nullptr && target->type == StationType::kIngredientCrate &&
+                 target->pos.x == 2 && target->pos.y == 7,
+             "Standing flush below crate while facing sideways should still target it");
+
+  // 站在开阔地板中央时不应误选中任何工位
+  Player open_floor({8.5f, 3.5f});
+  ExpectTrue(map.FacingStation(open_floor) == nullptr,
+             "Player in open aisle should not target any distant station");
+}
+
 int main() {
   TestGameWorldDelivery();
   TestTwoLevelConfigsAndInvalidLevelException();
   TestGameWorldPauseResumeResetAndFinish();
+  TestFacingStationNearbyFallback();
   TestGridPosAndSpecOperators();
   TestEventBusPubSub();
   TestIngredientStateTransitions();

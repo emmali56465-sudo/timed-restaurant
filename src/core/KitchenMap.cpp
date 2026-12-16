@@ -42,16 +42,49 @@ void KitchenMap::Add(int x, int y, StationType type) {
 }
 
 const MapTile* KitchenMap::FacingStation(const Player& player) const {
-  // Probe just ahead of the facing edge, within a quarter tile of reach.
   const auto box = player.GetBounds();
   const auto half = (box.max - box.min) * 0.5f;
   const auto facing = player.GetFacing();
   const auto center = player.GetPosition();
-  GridPos target{static_cast<int>(std::floor(center.x + facing.x * (half.x + 0.25f))),
-                 static_cast<int>(std::floor(center.y + facing.y * (half.y + 0.25f)))};
-  for (const auto& tile : tiles_) {
-    if (tile.pos == target && tile.type != StationType::kWall) return &tile;
+
+  auto find_station_at = [this](GridPos pos) -> const MapTile* {
+    for (const auto& tile : tiles_) {
+      if (tile.pos == pos && tile.type != StationType::kWall) {
+        return &tile;
+      }
+    }
+    return nullptr;
+  };
+
+  // 1. 优先探测角色正前方（放宽至 0.45 格，避免“视觉贴近却够不到”）。
+  const GridPos forward{
+      static_cast<int>(std::floor(center.x + facing.x * (half.x + 0.45f))),
+      static_cast<int>(std::floor(center.y + facing.y * (half.y + 0.45f)))};
+  if (const auto* direct = find_station_at(forward)) {
+    return direct;
   }
-  return nullptr;
+
+  // 2. 兜底：若正前方是空地（例如横走/斜走停在北排取料箱正下方），
+  //    自动选择紧贴角色四周（0.38 格内）最近的一个可交互工位。
+  constexpr Vec2f kDirs[4] = {{0.0f, 1.0f}, {0.0f, -1.0f}, {1.0f, 0.0f}, {-1.0f, 0.0f}};
+  const MapTile* best = nullptr;
+  float best_dist_sq = 1e9f;
+  for (const auto& dir : kDirs) {
+    const GridPos probe{
+        static_cast<int>(std::floor(center.x + dir.x * (half.x + 0.38f))),
+        static_cast<int>(std::floor(center.y + dir.y * (half.y + 0.38f)))};
+    const auto* candidate = find_station_at(probe);
+    if (candidate == nullptr) {
+      continue;
+    }
+    const float dx = (static_cast<float>(candidate->pos.x) + 0.5f) - center.x;
+    const float dy = (static_cast<float>(candidate->pos.y) + 0.5f) - center.y;
+    const float dist_sq = dx * dx + dy * dy;
+    if (dist_sq < best_dist_sq) {
+      best_dist_sq = dist_sq;
+      best = candidate;
+    }
+  }
+  return best;
 }
 }  // namespace restaurant
