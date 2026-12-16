@@ -95,7 +95,7 @@ bool MenuScene::init() {
       Color4F(0.20f, 0.27f, 0.33f, 0.72f));
   addChild(feature_strip, 2);
   auto* features = Label::createWithSystemFont(
-      "2 KITCHENS   |   4 RECIPES   |   COMBO REWARDS   |   1P / 2P CO-OP",
+      "2 KITCHENS   |   4 RECIPES   |   TAKEOUT & COMBO   |   1P / 2P CO-OP",
       "Trebuchet MS", 15);
   features->setPosition(origin.x + visible_size.width * 0.5f,
                         origin.y + visible_size.height * 0.465f);

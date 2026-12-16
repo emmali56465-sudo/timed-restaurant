@@ -67,6 +67,7 @@ void Validate(const LevelConfig& config) {
   assert(HasStation(config.tiles, S::kChoppingBoard));
   assert(HasStation(config.tiles, S::kStove));
   assert(HasStation(config.tiles, S::kFryer));
+  assert(HasStation(config.tiles, S::kPackingStation));
   assert(HasStation(config.tiles, S::kCounter));
   assert(HasStation(config.tiles, S::kPlateDispenser));
   assert(HasStation(config.tiles, S::kServingWindow));
@@ -104,6 +105,8 @@ LevelConfig LoadLevel(LevelId level) {
           {{11, 7}, S::kCounter},
           {{13, 7}, S::kPlateDispenser},
           {{14, 5}, S::kServingWindow},
+          // 外带打包工位紧邻出餐口南侧，方便外带订单装盒后直接交付。
+          {{14, 4}, S::kPackingStation},
           {{14, 2}, S::kTrashBin},
       };
       break;
@@ -131,6 +134,8 @@ LevelConfig LoadLevel(LevelId level) {
           {{11, 5}, S::kIngredientCrate, IngredientType::kBun},
           {{10, 6}, S::kCounter},
           {{11, 6}, S::kPlateDispenser},
+          // 右岛南侧放置外带打包工位，与左岛土豆/油炸锅对称排布。
+          {{11, 4}, S::kPackingStation},
           {{14, 5}, S::kServingWindow},
           {{14, 2}, S::kTrashBin},
       };

@@ -356,14 +356,10 @@ void HudLayer::BuildOrderCards() {
     background->drawSolidRect(
         Vec2::ZERO, Vec2(order_card_width_, order_card_height_),
         Color4F(0.13f, 0.17f, 0.21f, 0.98f));
-    background->drawRect(
-        Vec2::ZERO, Vec2(order_card_width_, order_card_height_),
-        Color4F(0.36f, 0.41f, 0.46f, 1.0f));
-    background->drawSolidRect(
-        Vec2(0.0f, order_card_height_ - 4.0f),
-        Vec2(order_card_width_, order_card_height_),
-        Color4F(0.96f, 0.73f, 0.30f, 1.0f));
     card.root->addChild(background, 0);
+
+    card.accent_strip = DrawNode::create();
+    card.root->addChild(card.accent_strip, 1);
 
     card.title = Label::createWithSystemFont("DISH", "Helvetica", 15);
     card.title->setAnchorPoint(Vec2(0.0f, 1.0f));
@@ -413,8 +409,24 @@ void HudLayer::UpdateOrderCard(int index,
   const auto* recipe = recipe_book.FindById(order.recipe_id);
   const std::string recipe_name =
       recipe ? recipe->name : restaurant::ToString(order.recipe_id);
-  card.title->setString("#" + std::to_string(order.order_id) + "  " +
-                        recipe_name);
+  if (card.accent_strip) {
+    card.accent_strip->clear();
+    const Color4F border_color =
+        order.is_takeout ? Color4F(0.24f, 0.84f, 0.94f, 0.95f)
+                         : Color4F(0.36f, 0.41f, 0.46f, 1.0f);
+    const Color4F strip_color =
+        order.is_takeout ? Color4F(0.24f, 0.84f, 0.94f, 1.0f)
+                         : Color4F(0.96f, 0.73f, 0.30f, 1.0f);
+    card.accent_strip->drawRect(
+        Vec2::ZERO, Vec2(order_card_width_, order_card_height_), border_color);
+    card.accent_strip->drawSolidRect(
+        Vec2(0.0f, order_card_height_ - 4.0f),
+        Vec2(order_card_width_, order_card_height_), strip_color);
+  }
+  card.title->setString("#" + std::to_string(order.order_id) +
+                        (order.is_takeout ? " [TO-GO] " : "  ") + recipe_name);
+  card.title->setTextColor(order.is_takeout ? Color4B(148, 244, 255, 255)
+                                            : Color4B(247, 248, 249, 255));
 
   const float seconds = std::max(0.0f, order.remaining_time);
   card.time->setString(std::to_string(static_cast<int>(std::ceil(seconds))) + "s");
@@ -454,7 +466,12 @@ void HudLayer::UpdateOrderCard(int index,
     card.ingredient_names->setPosition(icon_width + 2.0f, 45.0f);
   }
   card.ingredient_names->setString(ingredient_names);
-  card.prep->setString(recipe ? recipe->prep_summary : "Unavailable recipe");
+  const std::string base_prep =
+      recipe ? recipe->prep_summary : "Unavailable recipe";
+  card.prep->setString(order.is_takeout ? base_prep + " -> PACK +30"
+                                        : base_prep);
+  card.prep->setTextColor(order.is_takeout ? Color4B(126, 224, 240, 255)
+                                           : Color4B(150, 161, 172, 255));
 
   const float bar_width = order_card_width_ - 20.0f;
   card.progress_bar->clear();

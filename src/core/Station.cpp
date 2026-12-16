@@ -19,6 +19,9 @@ bool IsPlateAndIngredientPair(const Item* first, const Item* second) {
 
 std::string ExplainPlateRejection(const Plate& plate,
                                   const Ingredient& ingredient) {
+  if (plate.IsPacked()) {
+    return "Dish is already packed for takeout!";
+  }
   if (plate.GetIngredients().size() >= Plate::kMaxIngredients) {
     return "Plate is full!";
   }
@@ -27,6 +30,9 @@ std::string ExplainPlateRejection(const Plate& plate,
   }
   if (ingredient.CanCook()) {
     return "Cook " + ToString(ingredient.GetType()) + " on STOVE first!";
+  }
+  if (ingredient.CanFry()) {
+    return "Fry " + ToString(ingredient.GetType()) + " in FRYER first!";
   }
   return "Cannot plate " + ingredient.GetDisplayName();
 }
@@ -393,6 +399,91 @@ bool Fryer::IsBurningWarning() const {
 }
 
 // ============================================================================
+// PackingStation
+// ============================================================================
+
+PackingStation::PackingStation(GridPos pos, float pack_duration)
+    : Station(StationType::kPackingStation, pos),
+      pack_duration_(pack_duration) {}
+
+bool PackingStation::Interact(std::unique_ptr<Item>& held_item,
+                              GameEventBus& event_bus) {
+  if (!item_ && !held_item) {
+    EmitWarning(event_bus, "Place a plated dish to pack");
+    return false;
+  }
+
+  if (item_ && !held_item) {
+    held_item = std::move(item_);
+    pack_elapsed_ = 0.0f;
+    return true;
+  }
+
+  if (!item_ && held_item) {
+    if (held_item->GetCategory() != ItemCategory::kPlate) {
+      EmitWarning(event_bus, "Plate the dish before packing");
+      return false;
+    }
+    const auto* plate = static_cast<const Plate*>(held_item.get());
+    if (plate->IsEmpty()) {
+      EmitWarning(event_bus, "Plate is empty, nothing to pack");
+      return false;
+    }
+    if (plate->HasBurnt()) {
+      EmitWarning(event_bus, "Cannot pack burnt food");
+      return false;
+    }
+    if (plate->IsPacked()) {
+      EmitWarning(event_bus, "Already packed for takeout");
+      return false;
+    }
+    item_ = std::move(held_item);
+    pack_elapsed_ = 0.0f;
+    return true;
+  }
+
+  EmitWarning(event_bus, "Packing station is occupied");
+  return false;
+}
+
+bool PackingStation::Action(float dt, GameEventBus& event_bus) {
+  if (dt <= 0.0f) {
+    return false;
+  }
+  if (!item_ || item_->GetCategory() != ItemCategory::kPlate) {
+    EmitWarning(event_bus, "Place a plated dish to pack");
+    return false;
+  }
+  auto* plate = static_cast<Plate*>(item_.get());
+  if (!plate->CanPack()) {
+    if (plate->IsPacked()) {
+      EmitWarning(event_bus, "Already packed! Pick up and serve");
+    } else {
+      EmitWarning(event_bus, "Cannot pack this dish");
+    }
+    return false;
+  }
+
+  pack_elapsed_ += dt;
+  if (pack_elapsed_ >= pack_duration_) {
+    plate->MarkPacked();
+    pack_elapsed_ = 0.0f;
+  }
+  return true;
+}
+
+std::optional<float> PackingStation::GetProgress() const {
+  if (!item_ || item_->GetCategory() != ItemCategory::kPlate) {
+    return std::nullopt;
+  }
+  const auto* plate = static_cast<const Plate*>(item_.get());
+  if (!plate->CanPack() || pack_elapsed_ <= 0.0f) {
+    return std::nullopt;
+  }
+  return std::clamp(pack_elapsed_ / pack_duration_, 0.0f, 1.0f);
+}
+
+// ============================================================================
 // PlateDispenser
 // ============================================================================
 
@@ -454,6 +545,12 @@ bool ServingWindow::Interact(std::unique_ptr<Item>& held_item,
       serve_handler_ ? serve_handler_(*plate) : ServeResult::kWrongOrder;
   switch (result) {
     case ServeResult::kSuccess:
+      break;
+    case ServeResult::kNeedsPacking:
+      EmitWarning(event_bus, "Takeout order! Pack at PACK station first");
+      return false;
+    case ServeResult::kUnexpectedPacking:
+      EmitWarning(event_bus, "Dine-in order! Serve without packing");
       break;
     case ServeResult::kWrongOrder:
       EmitWarning(event_bus, "Wrong order!");

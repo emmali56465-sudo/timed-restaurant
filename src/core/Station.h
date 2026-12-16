@@ -163,6 +163,28 @@ class Fryer : public Station {
 };
 
 // ============================================================================
+// PackingStation（打包工位 / 外带餐盒封箱台）
+// - 用于「外带订单」扩展：放入装好菜的餐盘后，长按操作键（Action）打包为外带餐盒。
+// - 打包过程不会烧焦；已打包的餐盒不可继续加料，可直接送往出餐口交付外带订单。
+// ============================================================================
+class PackingStation : public Station {
+ public:
+  static constexpr float kDefaultPackDuration = 1.5f;
+
+  explicit PackingStation(GridPos pos,
+                          float pack_duration = kDefaultPackDuration);
+
+  bool Interact(std::unique_ptr<Item>& held_item,
+                GameEventBus& event_bus) override;
+  bool Action(float dt, GameEventBus& event_bus) override;
+  std::optional<float> GetProgress() const override;
+
+ private:
+  float pack_duration_;
+  float pack_elapsed_ = 0.0f;
+};
+
+// ============================================================================
 // PlateDispenser（餐盘架）
 // - 提供干净的空餐盘；出餐后可通过 ReturnPlate() 回收餐盘循环使用。
 // ============================================================================

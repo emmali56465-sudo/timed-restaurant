@@ -46,6 +46,7 @@ class HudLayer : public cocos2d::Layer {
 
   struct OrderCard {
     cocos2d::Node* root = nullptr;
+    cocos2d::DrawNode* accent_strip = nullptr;
     cocos2d::DrawNode* ingredient_icons = nullptr;
     cocos2d::DrawNode* progress_bar = nullptr;
     cocos2d::Label* title = nullptr;

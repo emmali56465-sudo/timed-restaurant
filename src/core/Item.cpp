@@ -108,17 +108,19 @@ std::string Plate::GetDisplayName() const {
   if (ingredients_.empty()) {
     return "Empty Plate";
   }
-  return "Plate(" + std::to_string(ingredients_.size()) + ")";
+  const std::string base = "Plate(" + std::to_string(ingredients_.size()) + ")";
+  return packed_ ? "Packed " + base : base;
 }
 
 std::unique_ptr<Item> Plate::Clone() const {
   auto copy = std::make_unique<Plate>();
   copy->ingredients_ = ingredients_;
+  copy->packed_ = packed_;
   return copy;
 }
 
 bool Plate::CanAdd(const Ingredient& ingredient) const {
-  if (ingredients_.size() >= kMaxIngredients) {
+  if (packed_ || ingredients_.size() >= kMaxIngredients) {
     return false;
   }
   return ingredient.IsPlateable();
@@ -146,6 +148,21 @@ bool Plate::HasBurnt() const {
                      [](const Ingredient& item) { return item.IsBurnt(); });
 }
 
-void Plate::Clear() { ingredients_.clear(); }
+bool Plate::CanPack() const {
+  return !packed_ && !ingredients_.empty() && !HasBurnt();
+}
+
+bool Plate::MarkPacked() {
+  if (!CanPack()) {
+    return false;
+  }
+  packed_ = true;
+  return true;
+}
+
+void Plate::Clear() {
+  ingredients_.clear();
+  packed_ = false;
+}
 
 }  // namespace restaurant

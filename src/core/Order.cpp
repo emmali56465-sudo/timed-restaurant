@@ -24,12 +24,14 @@ std::uint32_t MakeRandomSeed() {
 OrderManager::OrderManager(const RecipeBook& recipe_book,
                            std::vector<RecipeId> allowed_recipes,
                            std::size_t max_active_orders, float spawn_interval,
-                           std::optional<std::uint32_t> random_seed)
+                           std::optional<std::uint32_t> random_seed,
+                           float takeout_chance)
     : recipe_book_(recipe_book),
       allowed_recipes_(std::move(allowed_recipes)),
       max_active_orders_(max_active_orders),
       spawn_interval_(spawn_interval),
-      fixed_seed_(random_seed) {
+      fixed_seed_(random_seed),
+      takeout_chance_(std::clamp(takeout_chance, 0.0f, 1.0f)) {
   if (allowed_recipes_.empty()) {
     allowed_recipes_.push_back(RecipeId::kGardenSalad);
   }
@@ -50,7 +52,8 @@ void OrderManager::Reset() {
   combo_bonus_ = 0;
 }
 
-bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus) {
+bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus,
+                              bool is_takeout) {
   if (active_orders_.size() >= max_active_orders_) {
     return false;
   }
@@ -62,12 +65,16 @@ bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus) {
   Order order;
   order.order_id = next_order_id_++;
   order.recipe_id = recipe_id;
+  order.is_takeout = is_takeout;
   order.total_time = duration;
   order.remaining_time = duration;
   active_orders_.push_back(order);
 
-  event_bus.Emit({EventType::kOrderSpawned, "New order: " + dish_name,
-                  order.order_id, {0, 0}});
+  event_bus.Emit({EventType::kOrderSpawned,
+                  (is_takeout ? "New takeout order: " : "New order: ") +
+                      dish_name,
+                  order.order_id,
+                  {0, 0}});
   return true;
 }
 
@@ -104,7 +111,7 @@ void OrderManager::Update(float dt, GameEventBus& event_bus) {
 
   // 2. 按间隔补充新订单；若当前一张订单都没有，则立即补充 1 张避免冷场
   if (active_orders_.empty()) {
-    SpawnOrder(PickNextRecipe(), event_bus);
+    SpawnOrder(PickNextRecipe(), event_bus, PickIsTakeout());
     spawn_elapsed_ = 0.0f;
     return;
   }
@@ -114,7 +121,7 @@ void OrderManager::Update(float dt, GameEventBus& event_bus) {
     while (spawn_elapsed_ >= spawn_interval_ &&
            active_orders_.size() < max_active_orders_) {
       spawn_elapsed_ -= spawn_interval_;
-      SpawnOrder(PickNextRecipe(), event_bus);
+      SpawnOrder(PickNextRecipe(), event_bus, PickIsTakeout());
     }
   } else {
     spawn_elapsed_ = 0.0f;
@@ -141,10 +148,16 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
     return {ServeResult::kBurntOrInvalid, 0, std::nullopt, std::nullopt};
   }
 
-  // 在所有未超时的同菜品订单中，选择剩余时间最短（最紧急）的一张
+  // 在所有未超时且堂食/外带类型一致的同菜品订单中，选择剩余时间最短的一张
+  const bool plate_packed = plate.IsPacked();
   auto best_it = active_orders_.end();
+  bool has_opposite_mode_order = false;
   for (auto it = active_orders_.begin(); it != active_orders_.end(); ++it) {
     if (it->recipe_id != *matched_recipe || it->IsExpired()) {
+      continue;
+    }
+    if (it->is_takeout != plate_packed) {
+      has_opposite_mode_order = true;
       continue;
     }
     if (best_it == active_orders_.end() ||
@@ -156,6 +169,11 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
   if (best_it == active_orders_.end()) {
     ++wrong_serve_count_;
     current_combo_ = 0;
+    if (has_opposite_mode_order) {
+      return {plate_packed ? ServeResult::kUnexpectedPacking
+                           : ServeResult::kNeedsPacking,
+              0, matched_recipe, std::nullopt};
+    }
     return {ServeResult::kWrongOrder, 0, matched_recipe, std::nullopt};
   }
 
@@ -163,6 +181,7 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
   const int base_score = recipe ? recipe->base_score : 100;
   const int time_tip =
       static_cast<int>(best_it->GetTimeRatio() * kMaxTimeTipBonus);
+  const int takeout_bonus = best_it->is_takeout ? kTakeoutBonus : 0;
   ++current_combo_;
   max_combo_ = std::max(max_combo_, current_combo_);
   const int combo_bonus =
@@ -170,8 +189,9 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
           ? std::min((current_combo_ - 1) * kComboBonusStep, kMaxComboBonus)
           : 0;
   combo_bonus_ += combo_bonus;
-  const int score_delta = base_score + time_tip + combo_bonus;
+  const int score_delta = base_score + time_tip + takeout_bonus + combo_bonus;
   const int completed_id = best_it->order_id;
+  const bool completed_takeout = best_it->is_takeout;
   const std::string dish_name =
       recipe ? recipe->name : ToString(*matched_recipe);
 
@@ -180,7 +200,8 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
   ++completed_count_;
 
   event_bus.Emit({EventType::kOrderCompleted,
-                  "Served " + dish_name + " (+" + std::to_string(score_delta) +
+                  (completed_takeout ? "Served [TO-GO] " : "Served ") +
+                      dish_name + " (+" + std::to_string(score_delta) +
                       (combo_bonus > 0
                            ? ")  COMBO x" + std::to_string(current_combo_)
                            : ")"),
@@ -197,6 +218,17 @@ RecipeId OrderManager::PickNextRecipe() {
   std::uniform_int_distribution<std::size_t> dist(
       0, allowed_recipes_.size() - 1);
   return allowed_recipes_[dist(rng_)];
+}
+
+bool OrderManager::PickIsTakeout() {
+  if (takeout_chance_ <= 0.0f) {
+    return false;
+  }
+  if (takeout_chance_ >= 1.0f) {
+    return true;
+  }
+  std::bernoulli_distribution dist(takeout_chance_);
+  return dist(rng_);
 }
 
 }  // namespace restaurant

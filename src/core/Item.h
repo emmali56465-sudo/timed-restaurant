@@ -110,11 +110,17 @@ class Plate : public Item {
   // 判断餐盘中是否包含任意烧焦食材。
   bool HasBurnt() const;
 
-  // 清空盘中所有食材（保留空餐盘）。
+  // 外带打包状态：非空且未烧焦的成品餐盘可在 PackingStation 打包为外带餐盒。
+  bool IsPacked() const { return packed_; }
+  bool CanPack() const;
+  bool MarkPacked();
+
+  // 清空盘中所有食材（保留空餐盘并清除打包状态）。
   void Clear();
 
  private:
   std::vector<Ingredient> ingredients_;
+  bool packed_ = false;
 };
 
 }  // namespace restaurant

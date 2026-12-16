@@ -63,6 +63,7 @@ class GameScene : public cocos2d::Scene {
   std::vector<std::string> item_paths_;
   std::vector<std::string> item_overlay_paths_;
   std::vector<bool> prev_chopping_;
+  std::vector<bool> prev_packing_;
   float item_base_scale_ = 1.0f;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;

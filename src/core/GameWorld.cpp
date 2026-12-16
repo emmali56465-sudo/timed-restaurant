@@ -52,6 +52,9 @@ void GameWorld::BuildStations(bool legacy) {
       case StationType::kFryer:
         stations_.push_back(std::make_unique<Fryer>(tile.pos));
         break;
+      case StationType::kPackingStation:
+        stations_.push_back(std::make_unique<PackingStation>(tile.pos));
+        break;
       case StationType::kCounter:
         stations_.push_back(std::make_unique<Counter>(tile.pos));
         break;
@@ -121,10 +124,16 @@ void GameWorld::Chop(float dt, std::size_t player_index) {
   auto* station = Target(player_index);
   if (!station) return;
   auto& held = held_items_[player_index];
-  // 体验优化：若手里正拿着可切食材站在空切菜板前按切菜键，自动放上切菜板并立刻开始切配。
+  // 体验优化：若手里正拿着可切食材站在空切菜板前，或拿着可打包餐盘站在空打包台前按操作键，
+  // 自动放上工位并立刻开始切配/打包。
   if (station->GetType() == StationType::kChoppingBoard && !station->IsOccupied() &&
       held != nullptr && held->GetCategory() == ItemCategory::kIngredient &&
       static_cast<const Ingredient*>(held.get())->CanChop()) {
+    station->Interact(held, events_);
+  } else if (station->GetType() == StationType::kPackingStation &&
+             !station->IsOccupied() && held != nullptr &&
+             held->GetCategory() == ItemCategory::kPlate &&
+             static_cast<const Plate*>(held.get())->CanPack()) {
     station->Interact(held, events_);
   }
   station->Action(dt, events_);
@@ -255,9 +264,9 @@ std::string GameWorld::HeldName(std::size_t player_index) const {
       return "Empty Plate";
     }
     if (auto recipe_id = recipe_book_.Match(*plate)) {
-      return ToString(*recipe_id);
+      return (plate->IsPacked() ? "Takeout " : "") + ToString(*recipe_id);
     }
-    std::string summary = "Plate(";
+    std::string summary = plate->IsPacked() ? "Packed(" : "Plate(";
     const auto& items = plate->GetIngredients();
     for (std::size_t i = 0; i < items.size(); ++i) {
       if (i > 0) summary += " + ";

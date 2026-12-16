@@ -857,6 +857,127 @@ void TestRandomOrderSpawningAndUnifiedDuration() {
              "Different random seeds should produce different order sequences");
 }
 
+void TestTakeoutOrdersAndPackingStation() {
+  using restaurant::GameEventBus;
+  using restaurant::Ingredient;
+  using restaurant::IngredientState;
+  using restaurant::IngredientType;
+  using restaurant::Item;
+  using restaurant::OrderManager;
+  using restaurant::PackingStation;
+  using restaurant::Plate;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+  using restaurant::ServeResult;
+  using restaurant::ServingWindow;
+  using restaurant::TrashBin;
+
+  GameEventBus bus;
+  RecipeBook book;
+  PackingStation pack_station({14, 4});
+
+  // 1. 空手、生食材、空盘、烧焦盘均不允许打包
+  std::unique_ptr<Item> held;
+  ExpectTrue(!pack_station.Interact(held, bus),
+             "Empty-handed interact on empty packing station should fail");
+
+  held = std::make_unique<Ingredient>(IngredientType::kLettuce,
+                                      IngredientState::kChopped);
+  ExpectTrue(!pack_station.Interact(held, bus),
+             "Packing station should reject unplated ingredients");
+
+  held = std::make_unique<Plate>();
+  ExpectTrue(!pack_station.Interact(held, bus),
+             "Packing station should reject an empty plate");
+
+  auto burnt_plate = std::make_unique<Plate>();
+  burnt_plate->AddIngredient(
+      Ingredient(IngredientType::kBeef, IngredientState::kBurnt));
+  held = std::move(burnt_plate);
+  ExpectTrue(!pack_station.Interact(held, bus),
+             "Packing station should reject burnt dishes");
+
+  // 2. 放入成品田园沙拉 -> 长按 Action 打包 1.5s -> 变为 IsPacked()
+  auto make_salad_item = []() -> std::unique_ptr<Item> {
+    auto plate = std::make_unique<Plate>();
+    plate->AddIngredient(
+        Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+    plate->AddIngredient(
+        Ingredient(IngredientType::kTomato, IngredientState::kChopped));
+    return plate;
+  };
+
+  held = make_salad_item();
+  ExpectTrue(pack_station.Interact(held, bus) && held == nullptr,
+             "Packing station should accept a valid plated dish");
+  ExpectTrue(pack_station.Action(0.75f, bus), "Packing action should advance");
+  ExpectTrue(pack_station.GetProgress().has_value() &&
+                 *pack_station.GetProgress() > 0.4f &&
+                 *pack_station.GetProgress() < 0.6f,
+             "Packing progress should be around 50% halfway through");
+  ExpectTrue(pack_station.Action(0.8f, bus), "Packing action should complete");
+  ExpectTrue(!pack_station.GetProgress().has_value(),
+             "Packing progress should clear once packed");
+
+  ExpectTrue(pack_station.Interact(held, bus) && held != nullptr,
+             "Should pick up packed dish from packing station");
+  auto* packed_plate = static_cast<Plate*>(held.get());
+  ExpectTrue(packed_plate->IsPacked(), "Picked-up dish should be marked packed");
+  ExpectTrue(!packed_plate->CanAdd(
+                 Ingredient(IngredientType::kBun, IngredientState::kRaw)),
+             "Packed takeout dish must not accept extra ingredients");
+
+  // Clone 保留打包状态；TrashBin Clear 恢复未打包空盘
+  auto cloned = packed_plate->Clone();
+  ExpectTrue(static_cast<const Plate*>(cloned.get())->IsPacked(),
+             "Plate::Clone should preserve packed state");
+  TrashBin trash({14, 2});
+  ExpectTrue(trash.Interact(cloned, bus) && cloned != nullptr,
+             "TrashBin should clear packed plate contents");
+  ExpectTrue(static_cast<const Plate*>(cloned.get())->IsEmpty() &&
+                 !static_cast<const Plate*>(cloned.get())->IsPacked(),
+             "Cleared plate should be empty and unpacked");
+
+  // 3. 外带订单匹配与 +30 外带加分规则 + 未打包友好拦截
+  OrderManager manager(book, {RecipeId::kGardenSalad}, 4, 30.0f, 42, 0.0f);
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus, /*is_takeout=*/true),
+             "Should spawn a takeout Garden Salad order");
+
+  int returned_plates = 0;
+  ServingWindow window(
+      {14, 5},
+      [&](const Plate& p) { return manager.TryServe(p, bus).result; },
+      [&]() { ++returned_plates; });
+
+  // 未打包直接送外带订单 -> kNeedsPacking，0 分，且出餐口保留手里餐盘方便回去打包
+  std::unique_ptr<Item> unpacked_salad = make_salad_item();
+  ExpectTrue(!window.Interact(unpacked_salad, bus),
+             "Serving unpacked dish for takeout order should be rejected");
+  ExpectTrue(unpacked_salad != nullptr && manager.GetTotalScore() == 0 &&
+                 returned_plates == 0,
+             "NeedsPacking rejection should keep dish in hand and award 0 points");
+
+  // 送入已打包的田园沙拉 -> 成功并获得基础分 + 小费 + 30 外带加分
+  ExpectTrue(window.Interact(held, bus) && held == nullptr && returned_plates == 1,
+             "Serving packed dish for takeout order should succeed");
+  ExpectTrue(manager.GetTotalScore() >= 100 + OrderManager::kTakeoutBonus,
+             "Takeout delivery should include +30 takeout bonus");
+
+  // 4. 堂食订单却送了打包菜 -> kUnexpectedPacking，0 分
+  ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus, /*is_takeout=*/false),
+             "Should spawn a dine-in Garden Salad order");
+  auto packed_wrong = std::make_unique<Plate>();
+  packed_wrong->AddIngredient(
+      Ingredient(IngredientType::kLettuce, IngredientState::kChopped));
+  packed_wrong->AddIngredient(
+      Ingredient(IngredientType::kTomato, IngredientState::kChopped));
+  packed_wrong->MarkPacked();
+  const auto unexpected = manager.TryServe(*packed_wrong, bus);
+  ExpectTrue(unexpected.result == ServeResult::kUnexpectedPacking &&
+                 unexpected.score_delta == 0,
+             "Packed dish must not satisfy a dine-in order");
+}
+
 int main() {
   TestGameWorldDelivery();
   TestTwoLevelConfigsAndInvalidLevelException();
@@ -873,6 +994,7 @@ int main() {
   TestRecipeBookMatching();
   TestOrderManagerSchedulingAndPriority();
   TestRandomOrderSpawningAndUnifiedDuration();
+  TestTakeoutOrdersAndPackingStation();
   TestComboScoringAndBreaks();
 
   if (g_failed_checks == 0) {

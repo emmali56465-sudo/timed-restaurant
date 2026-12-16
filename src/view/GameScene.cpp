@@ -34,6 +34,8 @@ const char* StationLabel(StationType type) {
       return "STOVE";
     case StationType::kFryer:
       return "FRYER";
+    case StationType::kPackingStation:
+      return "PACK";
     case StationType::kCounter:
       return "COUNTER";
     case StationType::kPlateDispenser:
@@ -57,6 +59,8 @@ Color4F StationColor(StationType type) {
       return Color4F(0.78f, 0.36f, 0.24f, 0.95f);
     case StationType::kFryer:
       return Color4F(0.72f, 0.52f, 0.22f, 0.95f);
+    case StationType::kPackingStation:
+      return Color4F(0.24f, 0.66f, 0.76f, 0.95f);
     case StationType::kCounter:
       return Color4F(0.55f, 0.59f, 0.64f, 0.95f);
     case StationType::kPlateDispenser:
@@ -115,6 +119,7 @@ const char* StationSpritePath(StationType type) {
     case StationType::kChoppingBoard: return "sprites/station_board.png";
     case StationType::kStove: return "sprites/station_stove.png";
     case StationType::kFryer: return "sprites/station_fryer.png";
+    case StationType::kPackingStation: return "sprites/station_pack.png";
     case StationType::kCounter: return "sprites/station_counter.png";
     case StationType::kPlateDispenser: return "sprites/station_plate.png";
     case StationType::kServingWindow: return "sprites/station_serve.png";
@@ -212,7 +217,8 @@ struct ItemVisual {
 };
 
 // 统一解析物品视觉（工位与厨师头顶共用）：
-// - 完整成品菜盘 -> 直接显示菜品图（沙拉/牛排/汉堡）
+// - 外带已打包餐盘 -> 外带餐盒底图 + 顶层菜品/食材缩略图，一眼区分堂食与外带
+// - 完整成品菜盘 -> 直接显示菜品图（沙拉/牛排/汉堡/薯条）
 // - 半成品菜盘（如仅装了切生菜）-> 餐盘底图 + 顶层食材图，一眼看出盘里有东西
 ItemVisual ResolveItemVisual(const restaurant::Item* item,
                              const restaurant::RecipeBook& book) {
@@ -223,6 +229,17 @@ ItemVisual ResolveItemVisual(const restaurant::Item* item,
     const auto* plate = static_cast<const restaurant::Plate*>(item);
     if (plate->IsEmpty()) {
       return {"sprites/item_plate.png", ""};
+    }
+    if (plate->IsPacked()) {
+      std::string inner_path;
+      if (auto recipe = book.Match(*plate)) {
+        if (const char* dish = DishSpritePath(*recipe)) {
+          inner_path = dish;
+        }
+      } else {
+        inner_path = ItemSpritePath(&plate->GetIngredients().back());
+      }
+      return {"sprites/item_takeout_box.png", inner_path};
     }
     if (auto recipe = book.Match(*plate)) {
       if (const char* dish = DishSpritePath(*recipe)) {
@@ -506,6 +523,7 @@ void GameScene::BuildStations() {
   item_paths_.clear();
   item_overlay_paths_.clear();
   prev_chopping_.clear();
+  prev_packing_.clear();
 
   for (const auto& station : world_->GetStations()) {
     const auto pos = station->GetPos();
@@ -575,6 +593,7 @@ void GameScene::BuildStations() {
     item_overlay_sprites_.push_back(overlay_sprite);
     item_overlay_paths_.emplace_back();
     prev_chopping_.push_back(false);
+    prev_packing_.push_back(false);
   }
 }
 
@@ -623,9 +642,22 @@ void GameScene::RefreshDynamicLayer() {
       prev_chopping_[i] = is_chopping_now;
     }
 
+    // 检测打包刚完成的瞬间，弹出青色 PACKED! 明确提示
+    const bool is_packing_now =
+        station->GetType() == StationType::kPackingStation &&
+        station->GetProgress().has_value();
+    if (i < prev_packing_.size()) {
+      if (prev_packing_[i] && !is_packing_now && station->IsOccupied() &&
+          station->GetItem()->GetCategory() == ItemCategory::kPlate &&
+          static_cast<const restaurant::Plate*>(station->GetItem())->IsPacked()) {
+        SpawnFloatingText("PACKED!", center, Color4B(126, 240, 255, 255), 16);
+      }
+      prev_packing_[i] = is_packing_now;
+    }
+
     if (i < item_sprites_.size() && item_sprites_[i] != nullptr &&
         item_sprites_[i]->isVisible()) {
-      // 加工中轻微脉动，让切配/加热有「正在处理」的直观感受。
+      // 加工中轻微脉动，让切配/加热/打包有「正在处理」的直观感受。
       const float pulse = station->GetProgress().has_value()
                               ? 1.0f + 0.07f * std::sin(blink_ * 12.0f)
                               : 1.0f;
@@ -641,8 +673,11 @@ void GameScene::RefreshDynamicLayer() {
           Vec2(x0, y0), Vec2(x0 + bar_w, y0 + bar_h),
           Color4F(0, 0, 0, 0.45f));
       const Color4F fill =
-          station->IsBurningWarning() ? Color4F(0.95f, 0.35f, 0.20f, 1)
-                                      : Color4F(0.40f, 0.85f, 0.45f, 1);
+          station->IsBurningWarning()
+              ? Color4F(0.95f, 0.35f, 0.20f, 1)
+              : (station->GetType() == StationType::kPackingStation
+                     ? Color4F(0.24f, 0.84f, 0.94f, 1)
+                     : Color4F(0.40f, 0.85f, 0.45f, 1));
       dynamic_layer_->drawSolidRect(
           Vec2(x0, y0), Vec2(x0 + bar_w * (*progress), y0 + bar_h), fill);
     }

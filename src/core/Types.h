@@ -40,6 +40,7 @@ enum class StationType {
   kChoppingBoard,
   kStove,
   kFryer,
+  kPackingStation,
   kPlateDispenser,
   kServingWindow,
   kTrashBin,
@@ -63,6 +64,8 @@ enum class ServeResult {
   kWrongOrder,
   kBurntOrInvalid,
   kEmptyOrNotPlate,
+  kNeedsPacking,
+  kUnexpectedPacking,
 };
 
 // ============================================================================

@@ -58,6 +58,7 @@
 | `sprites/item_lettuce_chopped.png` | 生菜切好状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_lettuce_raw.png` | 生菜生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_plate.png` | 空餐盘图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/item_takeout_box.png` | 外带打包餐盒图标，64×64 | 团队原创程序绘制像素图（纯标准库脚本生成） | 团队原创；无第三方版权素材，允许随本项目提交与展示 |
 | `sprites/item_potato_raw.png` | 土豆生食材图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_potato_chopped.png` | 土豆切条状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/item_potato_cooked.png` | 薯条炸熟状态图标，64×64 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
@@ -68,6 +69,7 @@
 | `sprites/station_counter.png` | 普通台面工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_crate.png` | 取料箱工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_fryer.png` | 油炸锅工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
+| `sprites/station_pack.png` | 外带打包工位图标，32×32 | 团队原创程序绘制像素图（纯标准库脚本生成） | 团队原创；无第三方版权素材，允许随本项目提交与展示 |
 | `sprites/station_plate.png` | 餐盘架工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_serve.png` | 出餐口工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
 | `sprites/station_stove.png` | 灶台工位图标，32×32 | DeepSeek 生成，团队筛选、像素化整理并接入 | AI 生成素材；使用条件遵循 DeepSeek 服务条款，团队对最终文件负责 |
@@ -88,7 +90,7 @@
 
 ## 4. 核查说明
 
-- `Resources/` 中共有上表列出的 32 张 PNG 图片（2 张地板、27 张精灵、3 张 UI 场景背景图）和本登记文件，无外部版权风险图库素材。
-- 27 张精灵均由 DeepSeek 生成，未使用第三方现成图库素材；最终文件经过团队筛选、尺寸整理和接入，具体使用条件遵循 DeepSeek 服务条款。
+- `Resources/` 中共有上表列出的 34 张 PNG 图片（2 张地板、29 张精灵、3 张 UI 场景背景图）和本登记文件，无外部版权风险图库素材。
+- 其中 27 张精灵由 DeepSeek 生成，2 张外带打包精灵由团队原创脚本绘制，均未使用第三方现成图库素材。
 - 若后续替换为 CC0、CC BY、OFL 等授权素材，应在本文件补充作者、原始链接、许可证版本和必要的署名文字后再提交。
 - 第三方引擎源码不进入团队源码目录；课程提交时按 README 的依赖获取步骤安装，并保留其原始许可证文件。
