@@ -17,6 +17,20 @@ bool IsPlateAndIngredientPair(const Item* first, const Item* second) {
          (c1 == ItemCategory::kIngredient && c2 == ItemCategory::kPlate);
 }
 
+std::string ExplainPlateRejection(const Plate& plate,
+                                  const Ingredient& ingredient) {
+  if (plate.GetIngredients().size() >= Plate::kMaxIngredients) {
+    return "Plate is full!";
+  }
+  if (ingredient.CanChop()) {
+    return "Chop " + ToString(ingredient.GetType()) + " on BOARD first!";
+  }
+  if (ingredient.CanCook()) {
+    return "Cook " + ToString(ingredient.GetType()) + " on STOVE first!";
+  }
+  return "Cannot plate " + ingredient.GetDisplayName();
+}
+
 }  // namespace
 
 // ============================================================================
@@ -44,7 +58,7 @@ bool Station::TryCombineWithPlate(std::unique_ptr<Item>& held_item,
       held_item.reset();
       return true;
     }
-    EmitWarning(event_bus, "Cannot plate this ingredient");
+    EmitWarning(event_bus, ExplainPlateRejection(*plate, *ingredient));
     return false;
   }
 
@@ -54,7 +68,7 @@ bool Station::TryCombineWithPlate(std::unique_ptr<Item>& held_item,
     item_.reset();
     return true;
   }
-  EmitWarning(event_bus, "Cannot plate this ingredient");
+  EmitWarning(event_bus, ExplainPlateRejection(*plate, *ingredient));
   return false;
 }
 
