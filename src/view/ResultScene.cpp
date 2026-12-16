@@ -190,12 +190,12 @@ bool ResultScene::init() {
 
 void ResultScene::OnReplay(Ref*) {
   Director::getInstance()->replaceScene(
-      GameScene::createLevelScene(result_.level));
+      GameScene::createLevelScene(result_.level, result_.player_count));
 }
 
 void ResultScene::OnNextLevel(Ref*) {
-  Director::getInstance()->replaceScene(
-      GameScene::createLevelScene(restaurant::LevelId::kTwinIsland));
+  Director::getInstance()->replaceScene(GameScene::createLevelScene(
+      restaurant::LevelId::kTwinIsland, result_.player_count));
 }
 
 void ResultScene::OnReturnMenu(Ref*) {

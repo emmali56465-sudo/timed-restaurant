@@ -64,18 +64,36 @@ bool LevelSelectScene::init() {
   auto* mode_strip = DrawNode::create();
   mode_strip->setPosition(origin);
   mode_strip->drawSolidRect(
-      Vec2(visible_size.width * 0.5f - 280.0f,
-           visible_size.height * 0.735f),
-      Vec2(visible_size.width * 0.5f + 280.0f,
-           visible_size.height * 0.775f),
-      Color4F(0.22f, 0.28f, 0.34f, 0.70f));
+      Vec2(visible_size.width * 0.5f - 330.0f,
+           visible_size.height * 0.720f),
+      Vec2(visible_size.width * 0.5f + 330.0f,
+           visible_size.height * 0.780f),
+      Color4F(0.20f, 0.28f, 0.36f, 0.88f));
+  mode_strip->drawRect(
+      Vec2(visible_size.width * 0.5f - 330.0f,
+           visible_size.height * 0.720f),
+      Vec2(visible_size.width * 0.5f + 330.0f,
+           visible_size.height * 0.780f),
+      Color4F(0.42f, 0.78f, 0.94f, 0.75f));
   addChild(mode_strip, 2);
-  auto* mode_label = Label::createWithSystemFont(
-      "2 KITCHENS   |   3 RECIPES   |   COMBO REWARDS", "Helvetica", 15);
-  mode_label->setPosition(origin.x + visible_size.width * 0.5f,
-                          origin.y + visible_size.height * 0.755f);
-  mode_label->setTextColor(Color4B(221, 227, 233, 255));
-  addChild(mode_label, 3);
+
+  mode_toggle_label_ =
+      Label::createWithSystemFont("", "Helvetica", 18);
+  auto* mode_toggle_btn = MenuItemLabel::create(
+      mode_toggle_label_,
+      CC_CALLBACK_1(LevelSelectScene::OnTogglePlayerMode, this));
+  mode_toggle_btn->setPosition(origin.x + visible_size.width * 0.5f,
+                               origin.y + visible_size.height * 0.758f);
+  auto* mode_menu = Menu::create(mode_toggle_btn, nullptr);
+  mode_menu->setPosition(Vec2::ZERO);
+  addChild(mode_menu, 4);
+
+  controls_preview_label_ = Label::createWithSystemFont("", "Helvetica", 13);
+  controls_preview_label_->setPosition(origin.x + visible_size.width * 0.5f,
+                                       origin.y + visible_size.height * 0.732f);
+  controls_preview_label_->setTextColor(Color4B(190, 206, 220, 255));
+  addChild(controls_preview_label_, 3);
+  RefreshModeBanner();
 
   const auto level_one = GetLevelPresentation(1);
   const auto level_two = GetLevelPresentation(2);
@@ -185,7 +203,7 @@ bool LevelSelectScene::init() {
   addChild(bottom_menu, 3);
 
   auto* bottom_hint = Label::createWithSystemFont(
-      "Press 1 or 2 for quick select     |     Esc to return",
+      "Press M or Tab to switch 1P / 2P     |     Press 1 or 2 for quick select     |     Esc to return",
       "Helvetica", 14);
   bottom_hint->setPosition(origin.x + visible_size.width * 0.5f,
                            origin.y + 30.0f);
@@ -196,6 +214,9 @@ bool LevelSelectScene::init() {
   keyboard->onKeyPressed = [this](EventKeyboard::KeyCode key, Event*) {
     if (key == EventKeyboard::KeyCode::KEY_ESCAPE) {
       OnBack(nullptr);
+    } else if (key == EventKeyboard::KeyCode::KEY_M ||
+               key == EventKeyboard::KeyCode::KEY_TAB) {
+      OnTogglePlayerMode(nullptr);
     } else if (key == EventKeyboard::KeyCode::KEY_1) {
       OnSelectLevelOne(nullptr);
     } else if (key == EventKeyboard::KeyCode::KEY_2) {
@@ -208,13 +229,41 @@ bool LevelSelectScene::init() {
 }
 
 void LevelSelectScene::OnSelectLevelOne(Ref*) {
-  Director::getInstance()->replaceScene(
-      GameScene::createLevelScene(restaurant::LevelId::kStreetKitchen));
+  Director::getInstance()->replaceScene(GameScene::createLevelScene(
+      restaurant::LevelId::kStreetKitchen, player_count_));
 }
 
 void LevelSelectScene::OnSelectLevelTwo(Ref*) {
-  Director::getInstance()->replaceScene(
-      GameScene::createLevelScene(restaurant::LevelId::kTwinIsland));
+  Director::getInstance()->replaceScene(GameScene::createLevelScene(
+      restaurant::LevelId::kTwinIsland, player_count_));
+}
+
+void LevelSelectScene::OnTogglePlayerMode(Ref*) {
+  player_count_ = (player_count_ == 1) ? 2 : 1;
+  RefreshModeBanner();
+}
+
+void LevelSelectScene::RefreshModeBanner() {
+  if (mode_toggle_label_ != nullptr) {
+    if (player_count_ == 2) {
+      mode_toggle_label_->setString(
+          "MODE: 2P LOCAL CO-OP   (Click or Press M to switch)");
+      mode_toggle_label_->setTextColor(Color4B(120, 235, 255, 255));
+    } else {
+      mode_toggle_label_->setString(
+          "MODE: 1P SOLO   (Click or Press M for 2P Co-op)");
+      mode_toggle_label_->setTextColor(Color4B(255, 224, 130, 255));
+    }
+  }
+  if (controls_preview_label_ != nullptr) {
+    if (player_count_ == 2) {
+      controls_preview_label_->setString(
+          "P1: WASD + Space/F + Hold E     |     P2: Arrows + Enter/J + Hold K");
+    } else {
+      controls_preview_label_->setString(
+          "Move: WASD / Arrows     |     Interact: Space / J     |     Chop: Hold E / K");
+    }
+  }
 }
 
 void LevelSelectScene::OnBack(Ref*) {

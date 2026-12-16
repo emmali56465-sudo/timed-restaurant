@@ -44,6 +44,9 @@ void Validate(const LevelConfig& config) {
   const GridPos spawn_tile{static_cast<int>(std::floor(config.spawn.x)),
                            static_cast<int>(std::floor(config.spawn.y))};
   assert(!HasTileAt(config.tiles, spawn_tile));
+  const GridPos spawn_p2_tile{static_cast<int>(std::floor(config.spawn_p2.x)),
+                              static_cast<int>(std::floor(config.spawn_p2.y))};
+  assert(!HasTileAt(config.tiles, spawn_p2_tile));
 
   bool seen[4] = {false, false, false, false};
   int crate_count = 0;
@@ -79,7 +82,8 @@ LevelConfig LoadLevel(LevelId level) {
       // 关卡 1 · 街角小馆：取料 → 切配 → 加热 → 装盘 → 出餐沿北墙一字排开，
       // 再沿东墙向下折返（U 型环绕），玩家动线最短。
       config.name = "Street Kitchen";
-      config.spawn = {8.5f, 3.5f};
+      config.spawn = {6.5f, 3.5f};
+      config.spawn_p2 = {9.5f, 3.5f};
       config.time_limit = 120.0f;
       config.target_score = 400;
       config.order_interval = 22.0f;
@@ -102,7 +106,8 @@ LevelConfig LoadLevel(LevelId level) {
       // 关卡 2 · 双岛快餐店：左右各一座 2x2 岛台，中间是通道；
       // 左岛备料与加热，右岛取料与装盘，出餐口在东墙，需要跨区跑动。
       config.name = "Twin Island";
-      config.spawn = {8.5f, 2.5f};
+      config.spawn = {6.5f, 2.5f};
+      config.spawn_p2 = {9.5f, 2.5f};
       config.time_limit = 150.0f;
       config.target_score = 650;
       config.order_interval = 18.0f;

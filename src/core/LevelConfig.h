@@ -24,7 +24,8 @@ constexpr int kLevelCount = 2;
 struct LevelConfig {
   LevelId id = LevelId::kStreetKitchen;
   const char* name = "";
-  Vec2f spawn{8.5f, 3.5f};       // 玩家出生点（格中心，单位：格）
+  Vec2f spawn{8.5f, 3.5f};       // 玩家 1 出生点（格中心，单位：格）
+  Vec2f spawn_p2{6.5f, 3.5f};    // 玩家 2 出生点（双人模式使用）
   float time_limit = 120.0f;     // 关卡总时长（秒）
   int target_score = 400;        // 达标分数
   float order_interval = 22.0f;  // 订单生成间隔（秒）

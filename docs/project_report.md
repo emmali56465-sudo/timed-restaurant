@@ -236,16 +236,20 @@ sequenceDiagram
 
 ## 5. 加分项与验证方法
 
-1. **连续出餐奖励（Combo）**：连续正确交付触发 `COMBO x2+` 额外加分，HUD 实时展示连击数、结算页展示最高连击与连击总加分；错单/烧焦/超时断连。
-2. **独立单元测试（代码质量加分）**：`tests/CoreLogicTests.cpp` 包含 **12 组自动化测试**，覆盖坐标运算符、事件总线、食材状态机、餐盘上限与多态拷贝、7 类工位交互、加热进度与超时烧焦、3 道菜谱乱序匹配、多订单最短时间优先结算、Combo 增减与断连、双地图配置与异常抛出、以及暂停同步冻结/重开/结束结算全流程。
+1. **同屏双人协作（选题二可选功能）**：
+   - 在选关页点击模式横幅或按 `M / Tab` 切换 **1P 单人 / 2P 同屏双人协作**（重玩与下一关自动保持模式）。
+   - P1（`WASD + Space/F + E`，黄色高亮）与 P2（`方向键 + Enter/J + K/RightShift`，青色高亮 + 暖橙厨师）各自拥有独立位置、朝向、手持物槽与工位高亮框，可真正配合完成同一道菜（如 P1 切配、P2 装盘出餐）。
+   - **架构扩展性印证**：由于 `Station::Interact(std::unique_ptr<Item>&, GameEventBus&)` 预先解耦了 `Player`，扩展为双人协作时 `Item` / `Station` / `Recipe` / `Order` 全部零改动。
+2. **连续出餐奖励（Combo）**：连续正确交付触发 `COMBO x2+` 额外加分，HUD 实时展示连击数、结算页展示最高连击与连击总加分；错单/烧焦/超时断连。
+3. **独立单元测试（代码质量加分）**：`tests/CoreLogicTests.cpp` 包含 **14 组自动化测试**，覆盖坐标运算符、事件总线、食材状态机、餐盘上限与多态拷贝、7 类工位交互、加热进度与超时烧焦、3 道菜谱乱序匹配、多订单最短时间优先结算、Combo 增减与断连、双地图配置与异常抛出、暂停同步冻结/重开/结束结算、工位相邻探测兜底，以及**双人同屏协作合力出餐全流程**。
    - **核查命令**：
      ```bash
      cmake -S . -B build-tests -DBUILD_GAME=OFF -DBUILD_TESTS=ON
      cmake --build build-tests -j
      ctest --test-dir build-tests --output-on-failure
      ```
-3. **跨平台构建与体验优化**：同一套 `CMakeLists.txt` 支持 macOS（Apple Silicon + Rosetta `x86_64`，含 `proj.mac/MacImeFix.mm` 自动切回英文输入法避免中文候选框干扰）与 Windows（Visual Studio CMake）双平台编译运行。
-4. **规范 Git 协作实践**：全程通过功能分支与 PR（PR #1 ~ #12）合并至 `main`，三位成员均有清晰、持续的个人提交记录。
+4. **跨平台构建与体验优化**：同一套 `CMakeLists.txt` 支持 macOS（Apple Silicon + Rosetta `x86_64`，含 `proj.mac/MacImeFix.mm` 自动切回英文输入法避免中文候选框干扰）与 Windows（Visual Studio CMake）双平台编译运行，支持窗口自由缩放与最大化。
+5. **规范 Git 协作实践**：全程通过功能分支与 PR（PR #1 ~ #13）合并至 `main`，三位成员均有清晰、持续的个人提交记录。
 
 ---
 

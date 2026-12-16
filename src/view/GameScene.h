@@ -13,15 +13,27 @@
 class GameScene : public cocos2d::Scene {
  public:
   static cocos2d::Scene* createScene();
-  static cocos2d::Scene* createLevelScene(restaurant::LevelId level);
+  static cocos2d::Scene* createLevelScene(restaurant::LevelId level,
+                                          int player_count = 1);
 
-  bool initWithLevel(restaurant::LevelId level);
+  bool initWithLevel(restaurant::LevelId level, int player_count = 1);
   bool init() override;
   void update(float dt) override;
 
  private:
+  struct PlayerVisual {
+    cocos2d::DrawNode* highlight = nullptr;
+    cocos2d::Sprite* avatar = nullptr;
+    cocos2d::Label* badge = nullptr;
+    cocos2d::Sprite* held = nullptr;
+    cocos2d::Sprite* held_content = nullptr;
+    std::string held_path;
+    std::string held_content_path;
+  };
+
   void BuildFloor();
   void BuildStations();
+  void BuildPlayers();
   void RefreshDynamicLayer();
   void UpdateHud();
   void SetPaused(bool paused);
@@ -39,16 +51,12 @@ class GameScene : public cocos2d::Scene {
 
   std::unique_ptr<restaurant::GameWorld> world_;
   restaurant::LevelId level_ = restaurant::LevelId::kStreetKitchen;
+  int player_count_ = 1;
 
   HudLayer* hud_ = nullptr;
   cocos2d::DrawNode* static_layer_ = nullptr;
   cocos2d::DrawNode* dynamic_layer_ = nullptr;
-  cocos2d::DrawNode* highlight_ = nullptr;
-  cocos2d::Sprite* avatar_sprite_ = nullptr;
-  cocos2d::Sprite* held_sprite_ = nullptr;
-  cocos2d::Sprite* held_content_sprite_ = nullptr;
-  std::string held_path_;
-  std::string held_content_path_;
+  std::vector<PlayerVisual> player_visuals_;
   std::vector<cocos2d::Sprite*> station_sprites_;
   std::vector<cocos2d::Sprite*> item_sprites_;
   std::vector<cocos2d::Sprite*> item_overlay_sprites_;

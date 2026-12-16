@@ -661,11 +661,91 @@ void TestFacingStationNearbyFallback() {
              "Player in open aisle should not target any distant station");
 }
 
+void TestTwoPlayerCoopCollaboration() {
+  using restaurant::GameWorld;
+  using restaurant::LevelId;
+
+  GameWorld world(LevelId::kStreetKitchen, 2);
+  ExpectTrue(world.GetPlayerCount() == 2, "2P world should spawn 2 players");
+  ExpectTrue(world.GetResult().player_count == 2,
+             "GameResult should preserve player_count == 2");
+
+  // 触发初始订单生成（Street Kitchen 首单为 Garden Salad）
+  world.Tick(0.1f);
+  ExpectTrue(world.GetOrderManager() != nullptr &&
+                 !world.GetOrderManager()->GetActiveOrders().empty(),
+             "2P world should spawn an active Garden Salad order");
+
+  auto move_to_north_station = [&](std::size_t idx, float target_x) {
+    const auto p0 = world.GetPlayer(idx).GetPosition();
+    world.MovePlayer(idx, {0.0f, 1.0f}, (5.5f - p0.y) / 3.0f);
+    const auto p1 = world.GetPlayer(idx).GetPosition();
+    const float dx = target_x - p1.x;
+    if (std::abs(dx) > 0.01f) {
+      world.MovePlayer(idx, {dx > 0 ? 1.0f : -1.0f, 0.0f}, std::abs(dx) / 3.0f);
+    }
+    world.MovePlayer(idx, {0.0f, 1.0f}, 1.0f);
+  };
+
+  // P1 取生菜，P2 同时取餐盘（两人各自独立持物）
+  move_to_north_station(0, 2.5f);
+  world.Interact(0);
+  move_to_north_station(1, 13.5f);
+  world.Interact(1);
+  ExpectTrue(world.HeldName(0) == "Raw Lettuce", "P1 should hold Raw Lettuce");
+  ExpectTrue(world.HeldName(1) == "Empty Plate", "P2 should hold Empty Plate");
+
+  // P1 到切菜板 (7,7) 放生菜并切好
+  move_to_north_station(0, 7.5f);
+  world.Chop(2.1f, 0);
+  ExpectTrue(world.HeldName(0) == "empty", "P1 auto-placed lettuce onto board");
+
+  // P2 带着盘子到切菜板直接盛走 P1 切好的生菜
+  move_to_north_station(1, 7.5f);
+  world.Interact(1);
+  ExpectTrue(world.HeldName(1) == "Plate(Chopped Lettuce)",
+             "P2 should plate P1's chopped lettuce");
+
+  // P1 取番茄并切好，P2 再盛走合成 Garden Salad
+  move_to_north_station(0, 3.5f);
+  world.Interact(0);
+  move_to_north_station(0, 7.5f);
+  world.Chop(2.1f, 0);
+  world.Interact(1);
+  ExpectTrue(world.HeldName(1) == "Garden Salad",
+             "P1 + P2 collaboration should complete a Garden Salad");
+
+  // P2 走到东墙出餐口 (14,5) 交付得分
+  const auto p2 = world.GetPlayer(1).GetPosition();
+  world.MovePlayer(1, {0.0f, -1.0f}, (p2.y - 5.5f) / 3.0f);
+  const auto p2_mid = world.GetPlayer(1).GetPosition();
+  world.MovePlayer(1, {1.0f, 0.0f}, (13.7f - p2_mid.x) / 3.0f);
+  world.Interact(1);
+  ExpectTrue(world.GetScore() >= 100,
+             "2P co-op delivery should award Garden Salad score");
+
+  // 暂停冻结双人移动，Reset 彻底恢复两人状态
+  world.Pause();
+  const auto p1_paused = world.GetPlayer(0).GetPosition();
+  const auto p2_paused = world.GetPlayer(1).GetPosition();
+  world.MovePlayer(0, {1.0f, 0.0f}, 1.0f);
+  world.MovePlayer(1, {-1.0f, 0.0f}, 1.0f);
+  ExpectTrue(world.GetPlayer(0).GetPosition().x == p1_paused.x &&
+                 world.GetPlayer(1).GetPosition().x == p2_paused.x,
+             "Pause must freeze both P1 and P2");
+
+  world.Reset();
+  ExpectTrue(world.GetPlayerCount() == 2 && world.GetScore() == 0 &&
+                 world.HeldName(0) == "empty" && world.HeldName(1) == "empty",
+             "Reset must restore clean 2P initial state");
+}
+
 int main() {
   TestGameWorldDelivery();
   TestTwoLevelConfigsAndInvalidLevelException();
   TestGameWorldPauseResumeResetAndFinish();
   TestFacingStationNearbyFallback();
+  TestTwoPlayerCoopCollaboration();
   TestGridPosAndSpecOperators();
   TestEventBusPubSub();
   TestIngredientStateTransitions();

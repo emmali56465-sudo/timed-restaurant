@@ -6,15 +6,33 @@
 
 namespace restaurant {
 
-GameWorld::GameWorld() { BuildStations(true); }
+GameWorld::GameWorld() {
+  players_.emplace_back(Vec2f{4.5f, 4.5f});
+  held_items_.resize(1);
+  BuildStations(true);
+}
 
-GameWorld::GameWorld(LevelId level)
-    : legacy_(false), config_(LoadLevel(level)), map_(config_), player_(config_.spawn) {
+GameWorld::GameWorld(LevelId level, int player_count)
+    : legacy_(false),
+      player_count_(std::clamp(player_count, 1, 2)),
+      config_(LoadLevel(level)),
+      map_(config_) {
   order_manager_ = std::make_unique<OrderManager>(
       recipe_book_, config_.order_pool, OrderManager::kDefaultMaxActiveOrders,
       config_.order_interval);
   remaining_time_ = config_.time_limit;
+  InitPlayers();
   BuildStations(false);
+}
+
+void GameWorld::InitPlayers() {
+  players_.clear();
+  held_items_.clear();
+  players_.emplace_back(config_.spawn);
+  if (player_count_ >= 2) {
+    players_.emplace_back(config_.spawn_p2);
+  }
+  held_items_.resize(players_.size());
 }
 
 void GameWorld::BuildStations(bool legacy) {
@@ -47,7 +65,8 @@ void GameWorld::BuildStations(bool legacy) {
               if (legacy) {
                 // 第一阶段行为：只认「切好的生菜」，用于既有单元测试。
                 const auto& items = plate.GetIngredients();
-                if (items.size() != 1 || items.front().GetType() != IngredientType::kLettuce ||
+                if (items.size() != 1 ||
+                    items.front().GetType() != IngredientType::kLettuce ||
                     items.front().GetState() != IngredientState::kChopped) {
                   return ServeResult::kWrongOrder;
                 }
@@ -73,8 +92,8 @@ void GameWorld::ReturnPlateToDispenser() {
   }
 }
 
-Station* GameWorld::Target() {
-  const auto* tile = FacingStation();
+Station* GameWorld::Target(std::size_t player_index) {
+  const auto* tile = FacingStation(player_index);
   if (tile) {
     for (auto& station : stations_) {
       if (station->GetPos() == tile->pos) return station.get();
@@ -83,27 +102,42 @@ Station* GameWorld::Target() {
   return nullptr;
 }
 
-void GameWorld::Interact() {
-  if (state_ != GameState::kPlaying) return;
-  if (auto* station = Target()) station->Interact(held_, events_);
+void GameWorld::Interact(std::size_t player_index) {
+  if (state_ != GameState::kPlaying || player_index >= held_items_.size()) {
+    return;
+  }
+  if (auto* station = Target(player_index)) {
+    station->Interact(held_items_[player_index], events_);
+  }
 }
 
-void GameWorld::Chop(float dt) {
-  if (state_ != GameState::kPlaying) return;
-  auto* station = Target();
+void GameWorld::Chop(float dt, std::size_t player_index) {
+  if (state_ != GameState::kPlaying || player_index >= held_items_.size()) {
+    return;
+  }
+  auto* station = Target(player_index);
   if (!station) return;
-  // 体验优化：若手里正拿着可切食材站在空切菜板前按 E/K，自动放上切菜板并立刻开始切配。
+  auto& held = held_items_[player_index];
+  // 体验优化：若手里正拿着可切食材站在空切菜板前按切菜键，自动放上切菜板并立刻开始切配。
   if (station->GetType() == StationType::kChoppingBoard && !station->IsOccupied() &&
-      held_ != nullptr && held_->GetCategory() == ItemCategory::kIngredient &&
-      static_cast<const Ingredient*>(held_.get())->CanChop()) {
-    station->Interact(held_, events_);
+      held != nullptr && held->GetCategory() == ItemCategory::kIngredient &&
+      static_cast<const Ingredient*>(held.get())->CanChop()) {
+    station->Interact(held, events_);
   }
   station->Action(dt, events_);
 }
 
+void GameWorld::MovePlayer(std::size_t player_index, Vec2f movement,
+                           float seconds) {
+  if (state_ != GameState::kPlaying || player_index >= players_.size()) {
+    return;
+  }
+  players_[player_index].Move(movement, seconds, map_.Solids());
+}
+
 void GameWorld::Update(Vec2f movement, float seconds) {
   if (state_ != GameState::kPlaying) return;
-  player_.Move(movement, seconds, map_.Solids());
+  MovePlayer(0, movement, seconds);
   Tick(seconds);
 }
 
@@ -136,17 +170,20 @@ void GameWorld::Resume() {
 
 void GameWorld::Reset() {
   state_ = GameState::kPlaying;
-  held_.reset();
   score_ = 0;
 
   if (legacy_) {
+    players_.clear();
+    players_.emplace_back(Vec2f{4.5f, 4.5f});
+    held_items_.clear();
+    held_items_.resize(1);
     BuildStations(true);
     return;
   }
 
   remaining_time_ = config_.time_limit;
   map_ = KitchenMap(config_);
-  player_ = Player(config_.spawn);
+  InitPlayers();
   order_manager_->Reset();
   BuildStations(false);
 }
@@ -167,6 +204,7 @@ int GameWorld::GetMaxCombo() const {
 GameResult GameWorld::GetResult() const {
   GameResult result;
   result.level = config_.id;
+  result.player_count = GetPlayerCount();
   result.score = GetScore();
   result.target_score = config_.target_score;
   result.cleared = result.score >= config_.target_score;
@@ -183,16 +221,33 @@ GameResult GameWorld::GetResult() const {
   return result;
 }
 
-const MapTile* GameWorld::FacingStation() const {
-  return map_.FacingStation(player_);
+const Player& GameWorld::GetPlayer(std::size_t player_index) const {
+  const std::size_t idx =
+      player_index < players_.size() ? player_index : 0;
+  return players_[idx];
 }
 
-std::string GameWorld::HeldName() const {
-  if (!held_) {
+const Item* GameWorld::GetHeldItem(std::size_t player_index) const {
+  if (player_index >= held_items_.size()) {
+    return nullptr;
+  }
+  return held_items_[player_index].get();
+}
+
+const MapTile* GameWorld::FacingStation(std::size_t player_index) const {
+  if (player_index >= players_.size()) {
+    return nullptr;
+  }
+  return map_.FacingStation(players_[player_index]);
+}
+
+std::string GameWorld::HeldName(std::size_t player_index) const {
+  const Item* held = GetHeldItem(player_index);
+  if (!held) {
     return "empty";
   }
-  if (held_->GetCategory() == ItemCategory::kPlate) {
-    const auto* plate = static_cast<const Plate*>(held_.get());
+  if (held->GetCategory() == ItemCategory::kPlate) {
+    const auto* plate = static_cast<const Plate*>(held);
     if (plate->IsEmpty()) {
       return "Empty Plate";
     }
@@ -208,7 +263,7 @@ std::string GameWorld::HeldName() const {
     summary += ")";
     return summary;
   }
-  return held_->GetDisplayName();
+  return held->GetDisplayName();
 }
 
 }  // namespace restaurant

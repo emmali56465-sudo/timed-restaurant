@@ -11,6 +11,7 @@ namespace restaurant {
 //   ResultScene 只需要读这个结构，不必自己翻订单管理器。
 struct GameResult {
   LevelId level = LevelId::kStreetKitchen;  // 结算对应关卡
+  int player_count = 1;   // 1 = 单人模式，2 = 同屏双人协作
   int score = 0;          // 最终得分
   int target_score = 0;   // 本关达标分数
   int completed = 0;      // 成功交付的订单数

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,34 +14,37 @@
 
 namespace restaurant {
 
-// 世界顶层协调器。
+// 世界顶层协调器（支持单人 1P 与同屏双人协作 2P）。
 // 设计说明：
 // - 只有一个时钟：Update()/Tick() 推进关卡倒计时、订单倒计时与所有工位加工计时，
-//   暂停时整帧不调用，因此「暂停即全部冻结」是结构上保证的，不靠各计时器自己判断。
-// - 逻辑层零 Cocos 依赖，可脱离图形环境做单元测试。
+//   暂停时整帧不调用，因此「暂停即全部冻结」是结构上保证的。
+// - 由于 Station::Interact 仅接收 held_item 引用而不耦合 Player，
+//   扩展为双人协作只需将玩家与手持物扩展为 vector，工位/菜谱/订单逻辑零改动。
 class GameWorld {
  public:
   // 第一阶段的固定测试地图，保留给既有单元测试；正式游戏请用 LevelId 构造。
   GameWorld();
-  // 按关卡构建完整世界：地图、工位、菜谱与订单系统、关卡倒计时。
-  explicit GameWorld(LevelId level);
+  // 按关卡与人数（1 或 2）构建完整世界：地图、工位、菜谱与订单系统、关卡倒计时。
+  explicit GameWorld(LevelId level, int player_count = 1);
   GameWorld(const GameWorld&) = delete;
   GameWorld& operator=(const GameWorld&) = delete;
 
   // ---- 每帧驱动 ----
-  void Update(Vec2f movement, float seconds);  // 移动玩家并推进世界时钟
-  void Tick(float dt);                         // 只推进世界时钟（暂停时不应调用）
+  void Update(Vec2f movement, float seconds);  // 单人快捷驱动：移动 P1 并推进时钟
+  void MovePlayer(std::size_t player_index, Vec2f movement, float seconds);
+  void Tick(float dt);  // 统一推进世界时钟（暂停时不应调用）
 
-  // ---- 玩家操作 ----
-  void Interact();
-  void Chop(float dt);
+  // ---- 玩家操作（默认 player_index = 0，兼容单人调用） ----
+  void Interact(std::size_t player_index = 0);
+  void Chop(float dt, std::size_t player_index = 0);
 
   // ---- 状态控制 ----
   void Pause();
   void Resume();
-  void Reset();  // 回到关卡初始状态
+  void Reset();  // 回到关卡初始状态（含所有玩家位置与手持物）
 
   // ---- 查询 ----
+  int GetPlayerCount() const { return static_cast<int>(players_.size()); }
   int GetScore() const;
   GameState GetState() const { return state_; }
   float GetRemainingTime() const { return remaining_time_; }
@@ -55,24 +59,27 @@ class GameWorld {
   const LevelConfig& GetConfig() const { return config_; }
   const RecipeBook& GetRecipeBook() const { return recipe_book_; }
   const OrderManager* GetOrderManager() const { return order_manager_.get(); }
-  const std::vector<std::unique_ptr<Station>>& GetStations() const { return stations_; }
+  const std::vector<std::unique_ptr<Station>>& GetStations() const {
+    return stations_;
+  }
 
   // 视图层订阅事件（错单/烧焦/超时/关卡结束）。
   GameEventBus& GetEvents() { return events_; }
 
-  std::string HeldName() const;
-  // 视图层用来显示手持物图标（nullptr 表示空手）。
-  const Item* GetHeldItem() const { return held_.get(); }
-  const Player& GetPlayer() const { return player_; }
+  std::string HeldName(std::size_t player_index = 0) const;
+  const Item* GetHeldItem(std::size_t player_index = 0) const;
+  const Player& GetPlayer(std::size_t player_index = 0) const;
   const KitchenMap& GetMap() const { return map_; }
-  const MapTile* FacingStation() const;
+  const MapTile* FacingStation(std::size_t player_index = 0) const;
 
  private:
-  Station* Target();
+  Station* Target(std::size_t player_index);
+  void InitPlayers();
   void BuildStations(bool legacy);
   void ReturnPlateToDispenser();
 
   bool legacy_ = true;
+  int player_count_ = 1;
   GameState state_ = GameState::kPlaying;
   float remaining_time_ = 0.0f;
 
@@ -82,10 +89,10 @@ class GameWorld {
 
   int score_ = 0;
   GameEventBus events_;
-  std::unique_ptr<Item> held_;
+  std::vector<Player> players_;
+  std::vector<std::unique_ptr<Item>> held_items_;
   std::vector<std::unique_ptr<Station>> stations_;
   KitchenMap map_;
-  Player player_{{4.5f, 4.5f}};
 };
 
 }  // namespace restaurant

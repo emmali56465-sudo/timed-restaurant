@@ -250,12 +250,12 @@ void ApplyTexture(cocos2d::Sprite* sprite, const std::string& path) {
 }  // namespace
 
 Scene* GameScene::createScene() {
-  return createLevelScene(LevelId::kStreetKitchen);
+  return createLevelScene(LevelId::kStreetKitchen, 1);
 }
 
-Scene* GameScene::createLevelScene(LevelId level) {
+Scene* GameScene::createLevelScene(LevelId level, int player_count) {
   auto* scene = new (std::nothrow) GameScene();
-  if (scene != nullptr && scene->initWithLevel(level)) {
+  if (scene != nullptr && scene->initWithLevel(level, player_count)) {
     scene->autorelease();
     return scene;
   }
@@ -264,8 +264,9 @@ Scene* GameScene::createLevelScene(LevelId level) {
   return nullptr;
 }
 
-bool GameScene::initWithLevel(LevelId level) {
+bool GameScene::initWithLevel(LevelId level, int player_count) {
   level_ = level;
+  player_count_ = player_count >= 2 ? 2 : 1;
   return init();
 }
 
@@ -274,7 +275,7 @@ bool GameScene::init() {
     return false;
   }
 
-  world_ = std::make_unique<restaurant::GameWorld>(level_);
+  world_ = std::make_unique<restaurant::GameWorld>(level_, player_count_);
 
   const auto size = Director::getInstance()->getVisibleSize();
   const auto origin = Director::getInstance()->getVisibleOrigin();
@@ -298,46 +299,21 @@ bool GameScene::init() {
   dynamic_layer_->setPosition(grid_origin_);
   addChild(dynamic_layer_, 2);
 
-  highlight_ = DrawNode::create();
-  highlight_->drawRect(Vec2(2, 2),
-                       Vec2(tile_size_.width - 2, tile_size_.height - 2),
-                       Color4F::YELLOW);
-  highlight_->setVisible(false);
-  static_layer_->addChild(highlight_, 10);
-
-  avatar_sprite_ = Sprite::create("sprites/chef.png");
-  if (avatar_sprite_ != nullptr) {
-    const auto content = avatar_sprite_->getContentSize();
-    avatar_sprite_->setScale(tile_size_.width * 0.82f / content.width);
-    static_layer_->addChild(avatar_sprite_, 11);
-  }
-
-  // 手持物图标：跟着厨师，显示在头顶（含半成品盘内食材叠加层）
-  held_sprite_ = Sprite::create("sprites/item_plate.png");
-  if (held_sprite_ != nullptr) {
-    const auto content = held_sprite_->getContentSize();
-    held_sprite_->setScale(tile_size_.width * 0.44f / content.width);
-    held_sprite_->setVisible(false);
-    static_layer_->addChild(held_sprite_, 12);
-  }
-  held_content_sprite_ = Sprite::create("sprites/item_plate.png");
-  if (held_content_sprite_ != nullptr) {
-    const auto content = held_content_sprite_->getContentSize();
-    held_content_sprite_->setScale(tile_size_.width * 0.30f / content.width);
-    held_content_sprite_->setVisible(false);
-    static_layer_->addChild(held_content_sprite_, 13);
-  }
+  BuildPlayers();
 
   hud_ = HudLayer::create();
   addChild(hud_, 5);
 
   const int level_number = LevelNumber(level_);
   const auto presentation = GetLevelPresentation(level_number);
-  hud_->SetLevelHeader(level_number, presentation.name,
-                       world_->GetTargetScore());
+  const std::string header_name =
+      player_count_ == 2 ? (presentation.name + " [2P]") : presentation.name;
+  hud_->SetLevelHeader(level_number, header_name, world_->GetTargetScore());
   hud_->SetLevelTimer(world_->GetRemainingTime(), world_->GetTimeLimit());
   hud_->SetHint(
-      "WASD Move | Space Interact | Hold E/K: prep | P/Esc: pause");
+      player_count_ == 2
+          ? "P1: WASD+Space/F+E | P2: Arrows+Enter/J+K | P/Esc: pause"
+          : "WASD Move | Space/J Interact | Hold E/K: prep | P/Esc: pause");
   hud_->BindEventBus(world_->GetEvents());
   hud_->SetPauseRequestHandler([this] { SetPaused(true); });
   hud_->SetResumeRequestHandler([this] { SetPaused(false); });
@@ -368,21 +344,35 @@ bool GameScene::init() {
       return;
     }
 
-    if (key == Key::KEY_SPACE || key == Key::KEY_J) {
-      world_->Interact();
-      UpdateHud();
-      return;
+    if (player_count_ == 1) {
+      if (key == Key::KEY_SPACE || key == Key::KEY_J) {
+        world_->Interact(0);
+        UpdateHud();
+        return;
+      }
+    } else {
+      if (key == Key::KEY_SPACE || key == Key::KEY_F) {
+        world_->Interact(0);
+        UpdateHud();
+        return;
+      }
+      if (key == Key::KEY_ENTER || key == Key::KEY_KP_ENTER ||
+          key == Key::KEY_J || key == Key::KEY_SLASH) {
+        world_->Interact(1);
+        UpdateHud();
+        return;
+      }
     }
     if (key == Key::KEY_1) {
       result_shown_ = true;
       Director::getInstance()->replaceScene(
-          GameScene::createLevelScene(LevelId::kStreetKitchen));
+          GameScene::createLevelScene(LevelId::kStreetKitchen, player_count_));
       return;
     }
     if (key == Key::KEY_2) {
       result_shown_ = true;
       Director::getInstance()->replaceScene(
-          GameScene::createLevelScene(LevelId::kTwinIsland));
+          GameScene::createLevelScene(LevelId::kTwinIsland, player_count_));
       return;
     }
 
@@ -394,6 +384,60 @@ bool GameScene::init() {
   _eventDispatcher->addEventListenerWithSceneGraphPriority(keyboard, this);
 
   return true;
+}
+
+void GameScene::BuildPlayers() {
+  player_visuals_.clear();
+  const int count = world_->GetPlayerCount();
+  for (int i = 0; i < count; ++i) {
+    PlayerVisual visual;
+    const Color4F hl_color =
+        i == 0 ? Color4F::YELLOW : Color4F(0.25f, 0.90f, 1.0f, 1.0f);
+    visual.highlight = DrawNode::create();
+    visual.highlight->drawRect(
+        Vec2(2 + i * 2, 2 + i * 2),
+        Vec2(tile_size_.width - 2 - i * 2, tile_size_.height - 2 - i * 2),
+        hl_color);
+    visual.highlight->setVisible(false);
+    static_layer_->addChild(visual.highlight, 10 + i);
+
+    visual.avatar = Sprite::create("sprites/chef.png");
+    if (visual.avatar != nullptr) {
+      const auto content = visual.avatar->getContentSize();
+      visual.avatar->setScale(tile_size_.width * 0.82f / content.width);
+      if (i == 1) {
+        visual.avatar->setColor(Color3B(255, 195, 150));
+      }
+      static_layer_->addChild(visual.avatar, 11 + i);
+    }
+
+    if (count >= 2) {
+      visual.badge = Label::createWithSystemFont(i == 0 ? "P1" : "P2",
+                                                 "Helvetica", 12);
+      visual.badge->setTextColor(i == 0 ? Color4B(255, 232, 110, 255)
+                                        : Color4B(115, 238, 255, 255));
+      visual.badge->enableOutline(Color4B(10, 14, 18, 230), 1);
+      static_layer_->addChild(visual.badge, 15);
+    }
+
+    visual.held = Sprite::create("sprites/item_plate.png");
+    if (visual.held != nullptr) {
+      const auto content = visual.held->getContentSize();
+      visual.held->setScale(tile_size_.width * 0.44f / content.width);
+      visual.held->setVisible(false);
+      static_layer_->addChild(visual.held, 13 + i);
+    }
+
+    visual.held_content = Sprite::create("sprites/item_plate.png");
+    if (visual.held_content != nullptr) {
+      const auto content = visual.held_content->getContentSize();
+      visual.held_content->setScale(tile_size_.width * 0.30f / content.width);
+      visual.held_content->setVisible(false);
+      static_layer_->addChild(visual.held_content, 14 + i);
+    }
+
+    player_visuals_.push_back(visual);
+  }
 }
 
 void GameScene::BuildFloor() {
@@ -683,10 +727,17 @@ void GameScene::UpdateHud() {
 
   char buffer[256];
   const int seconds = static_cast<int>(std::ceil(world_->GetRemainingTime()));
-  std::snprintf(
-      buffer, sizeof(buffer),
-      "%s | Time %d s | Held: %s | Space pick/place | Hold E/K prep | P pause | 1/2 level",
-      restaurant::ToString(level_), seconds, world_->HeldName().c_str());
+  if (player_count_ >= 2) {
+    std::snprintf(
+        buffer, sizeof(buffer),
+        "2P | %ds | P1:%s (WASD+Space+E) | P2:%s (Arrows+Enter/J+K) | P pause",
+        seconds, world_->HeldName(0).c_str(), world_->HeldName(1).c_str());
+  } else {
+    std::snprintf(
+        buffer, sizeof(buffer),
+        "%s | Time %ds | Held: %s | Space/J interact | Hold E/K prep | P pause | 1/2 level",
+        restaurant::ToString(level_), seconds, world_->HeldName(0).c_str());
+  }
   hud_->SetHint(buffer);
 }
 
@@ -721,7 +772,7 @@ void GameScene::RestartLevel() {
   }
   result_shown_ = true;
   Director::getInstance()->replaceScene(
-      GameScene::createLevelScene(level_));
+      GameScene::createLevelScene(level_, player_count_));
 }
 
 void GameScene::ReturnToLevelSelect() {
@@ -755,52 +806,79 @@ void GameScene::update(float dt) {
 
   if (world_->GetState() == restaurant::GameState::kPlaying) {
     using Key = EventKeyboard::KeyCode;
-    auto pressed = [this](Key a, Key b) {
-      return held_.count(a) || held_.count(b);
-    };
-    const float x = pressed(Key::KEY_D, Key::KEY_RIGHT_ARROW) -
-                    pressed(Key::KEY_A, Key::KEY_LEFT_ARROW);
-    const float y = pressed(Key::KEY_W, Key::KEY_UP_ARROW) -
-                    pressed(Key::KEY_S, Key::KEY_DOWN_ARROW);
-    world_->Update({x, y}, dt);
-    if (pressed(Key::KEY_E, Key::KEY_K)) {
-      world_->Chop(dt);
+    auto is_down = [this](Key key) { return held_.count(key) > 0; };
+
+    if (player_count_ == 1) {
+      const float x = (is_down(Key::KEY_D) || is_down(Key::KEY_RIGHT_ARROW)) -
+                      (is_down(Key::KEY_A) || is_down(Key::KEY_LEFT_ARROW));
+      const float y = (is_down(Key::KEY_W) || is_down(Key::KEY_UP_ARROW)) -
+                      (is_down(Key::KEY_S) || is_down(Key::KEY_DOWN_ARROW));
+      world_->Update({x, y}, dt);
+      if (is_down(Key::KEY_E) || is_down(Key::KEY_K)) {
+        world_->Chop(dt, 0);
+      }
+    } else {
+      const float p1_x = static_cast<float>(is_down(Key::KEY_D)) -
+                         static_cast<float>(is_down(Key::KEY_A));
+      const float p1_y = static_cast<float>(is_down(Key::KEY_W)) -
+                         static_cast<float>(is_down(Key::KEY_S));
+      const float p2_x = static_cast<float>(is_down(Key::KEY_RIGHT_ARROW)) -
+                         static_cast<float>(is_down(Key::KEY_LEFT_ARROW));
+      const float p2_y = static_cast<float>(is_down(Key::KEY_UP_ARROW)) -
+                         static_cast<float>(is_down(Key::KEY_DOWN_ARROW));
+      world_->MovePlayer(0, {p1_x, p1_y}, dt);
+      world_->MovePlayer(1, {p2_x, p2_y}, dt);
+      world_->Tick(dt);
+
+      if (is_down(Key::KEY_E)) {
+        world_->Chop(dt, 0);
+      }
+      if (is_down(Key::KEY_K) || is_down(Key::KEY_RIGHT_SHIFT)) {
+        world_->Chop(dt, 1);
+      }
     }
   }
 
   RefreshDynamicLayer();
 
-  const auto target = world_->FacingStation();
-  highlight_->setVisible(target != nullptr);
-  if (target != nullptr) {
-    highlight_->setPosition(target->pos.x * tile_size_.width,
-                            target->pos.y * tile_size_.height);
-  }
+  for (std::size_t i = 0; i < player_visuals_.size(); ++i) {
+    auto& visual = player_visuals_[i];
+    const auto* target = world_->FacingStation(i);
+    if (visual.highlight != nullptr) {
+      visual.highlight->setVisible(target != nullptr);
+      if (target != nullptr) {
+        visual.highlight->setPosition(target->pos.x * tile_size_.width,
+                                      target->pos.y * tile_size_.height);
+      }
+    }
 
-  const auto pos = world_->GetPlayer().GetPosition();
-  if (avatar_sprite_ != nullptr) {
-    avatar_sprite_->setPosition(pos.x * tile_size_.width,
-                                pos.y * tile_size_.height);
-  }
+    const auto pos = world_->GetPlayer(i).GetPosition();
+    const Vec2 screen_pos(pos.x * tile_size_.width, pos.y * tile_size_.height);
+    if (visual.avatar != nullptr) {
+      visual.avatar->setPosition(screen_pos);
+    }
+    if (visual.badge != nullptr) {
+      visual.badge->setPosition(screen_pos - Vec2(0, tile_size_.height * 0.36f));
+    }
 
-  // 手持物图标跟随厨师头顶（完整菜品显示成品图，半成品盘显示盘+食材）
-  const auto held_visual =
-      ResolveItemVisual(world_->GetHeldItem(), world_->GetRecipeBook());
-  if (held_visual.base_path != held_path_) {
-    ApplyTexture(held_sprite_, held_visual.base_path);
-    held_path_ = held_visual.base_path;
-  }
-  if (held_visual.overlay_path != held_content_path_) {
-    ApplyTexture(held_content_sprite_, held_visual.overlay_path);
-    held_content_path_ = held_visual.overlay_path;
-  }
-  const Vec2 held_pos(pos.x * tile_size_.width,
-                      pos.y * tile_size_.height + tile_size_.height * 0.45f);
-  if (held_sprite_ != nullptr) {
-    held_sprite_->setPosition(held_pos);
-  }
-  if (held_content_sprite_ != nullptr) {
-    held_content_sprite_->setPosition(held_pos + Vec2(0, tile_size_.height * 0.03f));
+    const auto held_visual =
+        ResolveItemVisual(world_->GetHeldItem(i), world_->GetRecipeBook());
+    if (held_visual.base_path != visual.held_path) {
+      ApplyTexture(visual.held, held_visual.base_path);
+      visual.held_path = held_visual.base_path;
+    }
+    if (held_visual.overlay_path != visual.held_content_path) {
+      ApplyTexture(visual.held_content, held_visual.overlay_path);
+      visual.held_content_path = held_visual.overlay_path;
+    }
+    const Vec2 held_pos = screen_pos + Vec2(0, tile_size_.height * 0.45f);
+    if (visual.held != nullptr) {
+      visual.held->setPosition(held_pos);
+    }
+    if (visual.held_content != nullptr) {
+      visual.held_content->setPosition(held_pos +
+                                       Vec2(0, tile_size_.height * 0.03f));
+    }
   }
 
   hud_->ShowPauseOverlay(world_->GetState() ==
