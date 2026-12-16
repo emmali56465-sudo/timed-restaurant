@@ -29,34 +29,35 @@ bool MenuScene::init() {
   auto* bg = LayerColor::create(Color4B(16, 21, 27, 255));
   addChild(bg, 0);
 
+  auto* bg_sprite = Sprite::create("backgrounds/menu_bg.png");
+  if (bg_sprite == nullptr) {
+    bg_sprite = Sprite::create("Resources/backgrounds/menu_bg.png");
+  }
+  if (bg_sprite != nullptr) {
+    const auto content = bg_sprite->getContentSize();
+    const float scale = std::max(visible_size.width / content.width,
+                                 visible_size.height / content.height);
+    bg_sprite->setScale(scale);
+    bg_sprite->setPosition(origin.x + visible_size.width * 0.5f,
+                           origin.y + visible_size.height * 0.5f);
+    addChild(bg_sprite, 0);
+
+    auto* scrim = LayerColor::create(Color4B(14, 18, 22, 105));
+    addChild(scrim, 0);
+  }
+
   auto* decoration = DrawNode::create();
   decoration->setPosition(origin);
-  decoration->drawSolidRect(Vec2(0, visible_size.height * 0.86f),
+  decoration->drawSolidRect(Vec2(0, visible_size.height * 0.88f),
                             Vec2(visible_size.width, visible_size.height),
-                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
+                            Color4F(0.06f, 0.08f, 0.11f, 0.58f));
   decoration->drawSolidRect(Vec2(0, 0),
                             Vec2(visible_size.width, visible_size.height * 0.08f),
-                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
-  decoration->drawSolidCircle(Vec2(visible_size.width * 0.11f,
-                                   visible_size.height * 0.70f),
-                              82.0f, 0, 48,
-                              Color4F(0.94f, 0.72f, 0.30f, 0.08f));
-  decoration->drawCircle(Vec2(visible_size.width * 0.11f,
-                              visible_size.height * 0.70f),
-                         54.0f, 0, 48, false,
-                         Color4F(0.94f, 0.72f, 0.30f, 0.22f));
-  decoration->drawSolidCircle(Vec2(visible_size.width * 0.89f,
-                                   visible_size.height * 0.28f),
-                              108.0f, 0, 48,
-                              Color4F(0.35f, 0.73f, 0.49f, 0.06f));
-  decoration->drawCircle(Vec2(visible_size.width * 0.89f,
-                              visible_size.height * 0.28f),
-                         72.0f, 0, 48, false,
-                         Color4F(0.35f, 0.73f, 0.49f, 0.18f));
+                            Color4F(0.06f, 0.08f, 0.11f, 0.68f));
   addChild(decoration, 1);
 
-  const float panel_width = std::min(860.0f, visible_size.width - 120.0f);
-  const float panel_height = 430.0f;
+  const float panel_width = std::min(780.0f, visible_size.width - 160.0f);
+  const float panel_height = 420.0f;
   auto* panel = DrawNode::create();
   panel->setPosition(origin);
   const Vec2 panel_min(visible_size.width * 0.5f - panel_width * 0.5f,
@@ -64,9 +65,9 @@ bool MenuScene::init() {
   const Vec2 panel_max(visible_size.width * 0.5f + panel_width * 0.5f,
                        visible_size.height * 0.54f + panel_height * 0.5f);
   panel->drawSolidRect(panel_min, panel_max,
-                       Color4F(0.10f, 0.14f, 0.18f, 0.98f));
+                       Color4F(0.09f, 0.12f, 0.16f, 0.80f));
   panel->drawRect(panel_min, panel_max,
-                  Color4F(0.95f, 0.73f, 0.30f, 0.58f));
+                  Color4F(0.95f, 0.73f, 0.30f, 0.68f));
   panel->drawSolidRect(Vec2(panel_min.x, panel_max.y - 5.0f),
                        Vec2(panel_max.x, panel_max.y),
                        Color4F(0.95f, 0.73f, 0.30f, 1.0f));
@@ -104,7 +105,7 @@ bool MenuScene::init() {
       Color4F(0.22f, 0.28f, 0.34f, 0.70f));
   addChild(feature_strip, 2);
   auto* features = Label::createWithSystemFont(
-      "4 INGREDIENTS   |   7 STATIONS   |   3 RECIPES   |   COMBO SCORING",
+      "2 KITCHENS   |   3 RECIPES   |   COMBO REWARDS   |   1P / 2P CO-OP",
       "Helvetica", 15);
   features->setPosition(origin.x + visible_size.width * 0.5f,
                         origin.y + visible_size.height * 0.465f);

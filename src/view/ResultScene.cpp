@@ -41,16 +41,38 @@ bool ResultScene::init() {
                                                 : Color4B(46, 29, 30, 255));
   addChild(background, 0);
 
+  auto* bg_sprite = Sprite::create("backgrounds/result_bg.png");
+  if (bg_sprite == nullptr) {
+    bg_sprite = Sprite::create("Resources/backgrounds/result_bg.png");
+  }
+  if (bg_sprite != nullptr) {
+    const auto content = bg_sprite->getContentSize();
+    const float scale = std::max(visible_size.width / content.width,
+                                 visible_size.height / content.height);
+    bg_sprite->setScale(scale);
+    bg_sprite->setPosition(origin.x + visible_size.width * 0.5f,
+                           origin.y + visible_size.height * 0.5f);
+    addChild(bg_sprite, 0);
+
+    auto* scrim = LayerColor::create(passed ? Color4B(14, 28, 22, 105)
+                                            : Color4B(34, 18, 18, 118));
+    addChild(scrim, 0);
+  }
+
   auto* panel_glow = DrawNode::create();
   panel_glow->setPosition(origin);
   const float glow_width = 760.0f;
-  const float glow_height = 470.0f;
+  const float glow_height = 490.0f;
   const Vec2 glow_center(visible_size.width * 0.5f, visible_size.height * 0.52f);
   panel_glow->drawSolidRect(
       Vec2(glow_center.x - glow_width * 0.5f, glow_center.y - glow_height * 0.5f),
       Vec2(glow_center.x + glow_width * 0.5f, glow_center.y + glow_height * 0.5f),
-      Color4F(passed ? 0.10f : 0.16f, passed ? 0.22f : 0.11f,
-              passed ? 0.15f : 0.12f, 1.0f));
+      Color4F(passed ? 0.09f : 0.15f, passed ? 0.19f : 0.10f,
+              passed ? 0.14f : 0.11f, 0.82f));
+  panel_glow->drawRect(
+      Vec2(glow_center.x - glow_width * 0.5f, glow_center.y - glow_height * 0.5f),
+      Vec2(glow_center.x + glow_width * 0.5f, glow_center.y + glow_height * 0.5f),
+      Color4F(0.95f, 0.76f, 0.38f, 0.55f));
   addChild(panel_glow, 1);
 
   auto* eyebrow = Label::createWithSystemFont(

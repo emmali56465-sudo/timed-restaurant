@@ -1,5 +1,6 @@
 #include "view/LevelSelectScene.h"
 
+#include <algorithm>
 #include <new>
 
 #include "view/GameScene.h"
@@ -30,25 +31,33 @@ bool LevelSelectScene::init() {
   auto* background = LayerColor::create(Color4B(16, 21, 27, 255));
   addChild(background, 0);
 
-  // 顶部与底部深色功能条（留足垂直间距，防止文字拥挤重叠）
+  auto* bg_sprite = Sprite::create("backgrounds/level_select_bg.png");
+  if (bg_sprite == nullptr) {
+    bg_sprite = Sprite::create("Resources/backgrounds/level_select_bg.png");
+  }
+  if (bg_sprite != nullptr) {
+    const auto content = bg_sprite->getContentSize();
+    const float scale = std::max(visible_size.width / content.width,
+                                 visible_size.height / content.height);
+    bg_sprite->setScale(scale);
+    bg_sprite->setPosition(center_x, origin.y + visible_size.height * 0.5f);
+    addChild(bg_sprite, 0);
+
+    auto* scrim = LayerColor::create(Color4B(14, 18, 22, 118));
+    addChild(scrim, 0);
+  }
+
+  // 顶部与底部半透明深色功能条（留足垂直间距，同时透出小馆背景细节）
   const float header_bottom = visible_size.height - 116.0f;
   const float footer_height = 60.0f;
   auto* decoration = DrawNode::create();
   decoration->setPosition(origin);
   decoration->drawSolidRect(Vec2(0, header_bottom),
                             Vec2(visible_size.width, visible_size.height),
-                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
+                            Color4F(0.06f, 0.09f, 0.12f, 0.76f));
   decoration->drawSolidRect(Vec2(0, 0),
                             Vec2(visible_size.width, footer_height),
-                            Color4F(0.08f, 0.11f, 0.14f, 1.0f));
-  decoration->drawSolidCircle(Vec2(visible_size.width * 0.08f,
-                                   visible_size.height * 0.50f),
-                              115.0f, 0, 48,
-                              Color4F(0.35f, 0.73f, 0.49f, 0.05f));
-  decoration->drawSolidCircle(Vec2(visible_size.width * 0.92f,
-                                   visible_size.height * 0.48f),
-                              145.0f, 0, 48,
-                              Color4F(0.95f, 0.55f, 0.33f, 0.04f));
+                            Color4F(0.06f, 0.09f, 0.12f, 0.78f));
   addChild(decoration, 1);
 
   // 标题与副标题（y = 678 / 630）
@@ -109,7 +118,7 @@ bool LevelSelectScene::init() {
     auto* card = DrawNode::create();
     const Vec2 lower(card_cx - card_width * 0.5f, card_bottom);
     const Vec2 upper(card_cx + card_width * 0.5f, card_top);
-    card->drawSolidRect(lower, upper, Color4F(0.16f, 0.21f, 0.26f, 1.0f));
+    card->drawSolidRect(lower, upper, Color4F(0.11f, 0.15f, 0.20f, 0.88f));
     card->drawRect(lower, upper, accent_f4);
     card->drawSolidRect(Vec2(lower.x, upper.y - 7.0f),
                         Vec2(upper.x, upper.y), accent_f4);
