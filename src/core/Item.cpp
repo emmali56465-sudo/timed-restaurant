@@ -29,6 +29,7 @@ bool Ingredient::CanChop() const {
     case IngredientType::kLettuce:
     case IngredientType::kTomato:
     case IngredientType::kBeef:
+    case IngredientType::kPotato:
       return true;
     case IngredientType::kBun:
       return false;
@@ -57,7 +58,7 @@ bool Ingredient::MarkCooked() {
 }
 
 bool Ingredient::MarkBurnt() {
-  if (type_ != IngredientType::kBeef) {
+  if (type_ != IngredientType::kBeef && type_ != IngredientType::kPotato) {
     return false;
   }
   if (state_ == IngredientState::kCooked || state_ == IngredientState::kChopped) {
@@ -65,6 +66,18 @@ bool Ingredient::MarkBurnt() {
     return true;
   }
   return false;
+}
+
+bool Ingredient::CanFry() const {
+  return type_ == IngredientType::kPotato && state_ == IngredientState::kChopped;
+}
+
+bool Ingredient::MarkFried() {
+  if (!CanFry()) {
+    return false;
+  }
+  state_ = IngredientState::kCooked;
+  return true;
 }
 
 bool Ingredient::IsPlateable() const {
@@ -79,6 +92,8 @@ bool Ingredient::IsPlateable() const {
       return state_ == IngredientState::kCooked;
     case IngredientType::kBun:
       return state_ == IngredientState::kRaw;
+    case IngredientType::kPotato:
+      return state_ == IngredientState::kCooked;
   }
   return false;
 }

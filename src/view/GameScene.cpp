@@ -32,6 +32,8 @@ const char* StationLabel(StationType type) {
       return "BOARD";
     case StationType::kStove:
       return "STOVE";
+    case StationType::kFryer:
+      return "FRYER";
     case StationType::kCounter:
       return "COUNTER";
     case StationType::kPlateDispenser:
@@ -53,6 +55,8 @@ Color4F StationColor(StationType type) {
       return Color4F(0.64f, 0.44f, 0.27f, 0.95f);
     case StationType::kStove:
       return Color4F(0.78f, 0.36f, 0.24f, 0.95f);
+    case StationType::kFryer:
+      return Color4F(0.72f, 0.52f, 0.22f, 0.95f);
     case StationType::kCounter:
       return Color4F(0.55f, 0.59f, 0.64f, 0.95f);
     case StationType::kPlateDispenser:
@@ -110,6 +114,7 @@ const char* StationSpritePath(StationType type) {
     case StationType::kIngredientCrate: return "sprites/station_crate.png";
     case StationType::kChoppingBoard: return "sprites/station_board.png";
     case StationType::kStove: return "sprites/station_stove.png";
+    case StationType::kFryer: return "sprites/station_fryer.png";
     case StationType::kCounter: return "sprites/station_counter.png";
     case StationType::kPlateDispenser: return "sprites/station_plate.png";
     case StationType::kServingWindow: return "sprites/station_serve.png";
@@ -123,6 +128,7 @@ const char* DishSpritePath(restaurant::RecipeId id) {
     case restaurant::RecipeId::kGardenSalad: return "sprites/dish_salad.png";
     case restaurant::RecipeId::kPanSearedSteak: return "sprites/dish_steak.png";
     case restaurant::RecipeId::kClassicBurger: return "sprites/dish_burger.png";
+    case restaurant::RecipeId::kFrenchFries: return "sprites/dish_fries.png";
   }
   return nullptr;
 }
@@ -156,6 +162,14 @@ std::string ItemSpritePath(const restaurant::Item* item) {
       return "sprites/item_beef_raw.png";
     case restaurant::IngredientType::kBun:
       return "sprites/item_bun.png";
+    case restaurant::IngredientType::kPotato:
+      switch (ingredient->GetState()) {
+        case IngredientState::kRaw: return "sprites/item_potato_raw.png";
+        case IngredientState::kChopped: return "sprites/item_potato_chopped.png";
+        case IngredientState::kCooked: return "sprites/item_potato_cooked.png";
+        case IngredientState::kBurnt: return "sprites/item_potato_burnt.png";
+      }
+      return "sprites/item_potato_raw.png";
   }
   return "";
 }
@@ -170,6 +184,8 @@ const char* CrateIngredientSpritePath(restaurant::IngredientType type) {
       return "sprites/item_beef_raw.png";
     case restaurant::IngredientType::kBun:
       return "sprites/item_bun.png";
+    case restaurant::IngredientType::kPotato:
+      return "sprites/item_potato_raw.png";
   }
   return "";
 }
@@ -184,6 +200,8 @@ const char* CrateShortLabel(restaurant::IngredientType type) {
       return "BEEF";
     case restaurant::IngredientType::kBun:
       return "BUN";
+    case restaurant::IngredientType::kPotato:
+      return "POT";
   }
   return "CRATE";
 }

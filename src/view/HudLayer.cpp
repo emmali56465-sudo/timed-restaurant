@@ -19,6 +19,8 @@ Color4F IngredientColor(restaurant::IngredientType type) {
       return Color4F(0.69f, 0.31f, 0.24f, 1.0f);
     case restaurant::IngredientType::kBun:
       return Color4F(0.88f, 0.65f, 0.31f, 1.0f);
+    case restaurant::IngredientType::kPotato:
+      return Color4F(0.80f, 0.66f, 0.40f, 1.0f);
   }
   return Color4F::GRAY;
 }
@@ -33,6 +35,8 @@ std::string ShortIngredientName(restaurant::IngredientType type) {
       return "BEEF";
     case restaurant::IngredientType::kBun:
       return "BUN";
+    case restaurant::IngredientType::kPotato:
+      return "POT";
   }
   return "?";
 }

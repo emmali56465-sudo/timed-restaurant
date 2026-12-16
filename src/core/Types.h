@@ -17,6 +17,7 @@ enum class IngredientType {
   kTomato,
   kBeef,
   kBun,
+  kPotato,
 };
 
 enum class IngredientState {
@@ -38,6 +39,7 @@ enum class StationType {
   kIngredientCrate,
   kChoppingBoard,
   kStove,
+  kFryer,
   kPlateDispenser,
   kServingWindow,
   kTrashBin,
@@ -47,6 +49,7 @@ enum class RecipeId {
   kGardenSalad,      // Lettuce(Chopped) + Tomato(Chopped)
   kPanSearedSteak,   // Beef(Chopped -> Cooked)
   kClassicBurger,    // Bun(Raw) + Beef(Cooked) + Lettuce(Chopped)
+  kFrenchFries,      // Potato(Chopped -> Fried)
 };
 
 enum class GameState {
@@ -173,6 +176,8 @@ inline std::string ToString(IngredientType type) {
       return "Beef";
     case IngredientType::kBun:
       return "Bun";
+    case IngredientType::kPotato:
+      return "Potato";
   }
   return "Unknown";
 }
@@ -199,6 +204,8 @@ inline std::string ToString(RecipeId recipe_id) {
       return "Pan-Seared Steak";
     case RecipeId::kClassicBurger:
       return "Classic Burger";
+    case RecipeId::kFrenchFries:
+      return "French Fries";
   }
   return "Unknown";
 }

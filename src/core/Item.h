@@ -50,7 +50,7 @@ class Ingredient : public Item {
   IngredientState GetState() const { return state_; }
   IngredientSpec GetSpec() const { return {type_, state_}; }
 
-  // 是否可以放到切菜板上切配（生菜、番茄、牛肉在 kRaw 状态下可切）。
+  // 是否可以放到切菜板上切配（生菜、番茄、牛肉、土豆在 kRaw 状态下可切）。
   bool CanChop() const;
   // 执行切配：若 CanChop() 为 true，将状态转为 kChopped 并返回 true。
   bool Chop();
@@ -59,6 +59,11 @@ class Ingredient : public Item {
   bool CanCook() const;
   // 加热完成：若 CanCook() 为 true，将状态转为 kCooked 并返回 true。
   bool MarkCooked();
+
+  // 是否可以放进油炸锅（土豆切条后可炸）。
+  bool CanFry() const;
+  // 炸制完成：若 CanFry() 为 true，将状态转为 kCooked 并返回 true。
+  bool MarkFried();
 
   // 超时烧焦：若当前为 kCooked（或正在加热的食材），转为 kBurnt 并返回 true。
   bool MarkBurnt();
