@@ -15,6 +15,7 @@ class LevelSelectScene : public cocos2d::Scene {
   void RefreshModeBanner();
 
   int player_count_ = 1;
+  cocos2d::MenuItemLabel* mode_toggle_btn_ = nullptr;
   cocos2d::Label* mode_toggle_label_ = nullptr;
   cocos2d::Label* controls_preview_label_ = nullptr;
 };
