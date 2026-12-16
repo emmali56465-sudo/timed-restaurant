@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <random>
 #include <vector>
 
 #include "core/Item.h"
@@ -19,8 +21,8 @@ namespace restaurant {
 struct Order {
   int order_id = 0;
   RecipeId recipe_id = RecipeId::kGardenSalad;
-  float total_time = 45.0f;
-  float remaining_time = 45.0f;
+  float total_time = 65.0f;
+  float remaining_time = 65.0f;
 
   float GetTimeRatio() const {
     if (total_time <= 0.0f) {
@@ -57,7 +59,8 @@ class OrderManager {
   OrderManager(const RecipeBook& recipe_book,
                std::vector<RecipeId> allowed_recipes,
                std::size_t max_active_orders = kDefaultMaxActiveOrders,
-               float spawn_interval = kDefaultSpawnInterval);
+               float spawn_interval = kDefaultSpawnInterval,
+               std::optional<std::uint32_t> random_seed = std::nullopt);
 
   // 重置所有订单、计时与统计数据（关卡重新开始时调用）。
   void Reset();
@@ -87,16 +90,18 @@ class OrderManager {
 
  private:
   RecipeId PickNextRecipe();
+  void ReseedRng();
 
   const RecipeBook& recipe_book_;
   std::vector<RecipeId> allowed_recipes_;
   std::size_t max_active_orders_;
   float spawn_interval_;
+  std::optional<std::uint32_t> fixed_seed_;
+  std::mt19937 rng_;
 
   std::vector<Order> active_orders_;
   float spawn_elapsed_ = 0.0f;
   int next_order_id_ = 1;
-  std::size_t next_recipe_index_ = 0;
 
   int total_score_ = 0;
   int completed_count_ = 0;

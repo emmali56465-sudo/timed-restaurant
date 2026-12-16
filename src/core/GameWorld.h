@@ -58,6 +58,7 @@ class GameWorld {
   GameResult GetResult() const;
   const LevelConfig& GetConfig() const { return config_; }
   const RecipeBook& GetRecipeBook() const { return recipe_book_; }
+  OrderManager* GetOrderManager() { return order_manager_.get(); }
   const OrderManager* GetOrderManager() const { return order_manager_.get(); }
   const std::vector<std::unique_ptr<Station>>& GetStations() const {
     return stations_;

@@ -374,7 +374,7 @@ void HudLayer::BuildOrderCards() {
     card.title->setTextColor(Color4B(247, 248, 249, 255));
     card.root->addChild(card.title, 2);
 
-    card.time = Label::createWithSystemFont("45s", "Helvetica", 14);
+    card.time = Label::createWithSystemFont("65s", "Helvetica", 14);
     card.time->setAnchorPoint(Vec2(1.0f, 1.0f));
     card.time->setPosition(order_card_width_ - 9.0f,
                            order_card_height_ - 12.0f);

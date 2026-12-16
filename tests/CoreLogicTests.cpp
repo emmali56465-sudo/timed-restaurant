@@ -356,9 +356,11 @@ void TestOrderManagerSchedulingAndPriority() {
 
   OrderManager manager(book, {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak}, 4, 30.0f);
 
-  // 1. 同菜品两张订单，各自独立倒计时
+  // 1. 同菜品两张订单，各自独立倒计时（每道菜统一 65s）
   ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus), "Should spawn 1st salad order");
-  manager.Update(10.0f, bus);  // 第 1 张剩余 35s
+  ExpectTrue(manager.GetActiveOrders().front().total_time == 65.0f,
+             "Each recipe order duration should be unified to 65s");
+  manager.Update(10.0f, bus);  // 第 1 张剩余 55s
   ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus), "Should spawn 2nd salad order");
   ExpectTrue(manager.GetActiveOrders().size() == 2, "Should have 2 active salad orders");
   const int first_order_id = manager.GetActiveOrders()[0].order_id;
@@ -400,7 +402,7 @@ void TestOrderManagerSchedulingAndPriority() {
   ExpectTrue(manager.GetWrongServeCount() == 2, "Wrong serve count should be 2");
 
   // 4. 订单超时自动移除并触发 kOrderExpired，且不加分
-  manager.Update(50.0f, bus);
+  manager.Update(70.0f, bus);
   ExpectTrue(manager.GetExpiredCount() == 1, "Expired order should be counted");
   bool saw_expired_event = false;
   for (const auto& e : events) {
@@ -491,7 +493,7 @@ void TestComboScoringAndBreaks() {
 
   ExpectTrue(manager.SpawnOrder(RecipeId::kGardenSalad, bus),
              "Combo test should spawn an order that can expire");
-  manager.Update(50.0f, bus);
+  manager.Update(70.0f, bus);
   ExpectTrue(manager.GetExpiredCount() >= 1 && manager.GetCurrentCombo() == 0,
              "An expired order should reset the active combo");
 
@@ -670,10 +672,10 @@ void TestTwoPlayerCoopCollaboration() {
   ExpectTrue(world.GetResult().player_count == 2,
              "GameResult should preserve player_count == 2");
 
-  // 触发初始订单生成（Street Kitchen 首单为 Garden Salad）
-  world.Tick(0.1f);
+  // 显式生成 1 张 Garden Salad 订单，确保随机出单模式下双人协作测试稳定覆盖
   ExpectTrue(world.GetOrderManager() != nullptr &&
-                 !world.GetOrderManager()->GetActiveOrders().empty(),
+                 world.GetOrderManager()->SpawnOrder(
+                     restaurant::RecipeId::kGardenSalad, world.GetEvents()),
              "2P world should spawn an active Garden Salad order");
 
   auto move_to_north_station = [&](std::size_t idx, float target_x) {
@@ -817,6 +819,44 @@ void TestFryerCookingAndFriesRecipe() {
              "Repeated updates on burnt food must not emit more events");
 }
 
+void TestRandomOrderSpawningAndUnifiedDuration() {
+  using restaurant::GameEventBus;
+  using restaurant::OrderManager;
+  using restaurant::RecipeBook;
+  using restaurant::RecipeId;
+
+  RecipeBook book;
+  for (const auto id : {RecipeId::kGardenSalad, RecipeId::kPanSearedSteak,
+                        RecipeId::kClassicBurger, RecipeId::kFrenchFries}) {
+    const auto* recipe = book.FindById(id);
+    ExpectTrue(recipe != nullptr && recipe->order_duration == 65.0f,
+               "All recipes should have a unified 65s order duration");
+  }
+
+  const std::vector<RecipeId> pool = {
+      RecipeId::kGardenSalad, RecipeId::kPanSearedSteak,
+      RecipeId::kClassicBurger, RecipeId::kFrenchFries};
+  auto collect_sequence = [&](std::uint32_t seed) {
+    OrderManager manager(book, pool, 4, 1.0f, seed);
+    GameEventBus bus;
+    std::vector<RecipeId> seq;
+    for (int i = 0; i < 12; ++i) {
+      manager.Reset();
+      OrderManager step_mgr(book, pool, 4, 1.0f, seed + static_cast<std::uint32_t>(i));
+      step_mgr.Update(1.0f, bus);
+      ExpectTrue(!step_mgr.GetActiveOrders().empty(),
+                 "Random OrderManager should spawn an initial order");
+      seq.push_back(step_mgr.GetActiveOrders().front().recipe_id);
+    }
+    return seq;
+  };
+
+  const auto seq_a = collect_sequence(101);
+  const auto seq_b = collect_sequence(99991);
+  ExpectTrue(seq_a != seq_b,
+             "Different random seeds should produce different order sequences");
+}
+
 int main() {
   TestGameWorldDelivery();
   TestTwoLevelConfigsAndInvalidLevelException();
@@ -832,6 +872,7 @@ int main() {
   TestFryerCookingAndFriesRecipe();
   TestRecipeBookMatching();
   TestOrderManagerSchedulingAndPriority();
+  TestRandomOrderSpawningAndUnifiedDuration();
   TestComboScoringAndBreaks();
 
   if (g_failed_checks == 0) {

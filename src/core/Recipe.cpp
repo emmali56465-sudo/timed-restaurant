@@ -24,7 +24,7 @@ RecipeBook::RecipeBook() {
       },
       "Chop Lettuce + Chop Tomato",
       100,
-      45.0f,
+      65.0f,
   });
 
   RegisterRecipe({
@@ -35,7 +35,7 @@ RecipeBook::RecipeBook() {
       },
       "Chop Beef -> Cook on Stove",
       150,
-      55.0f,
+      65.0f,
   });
 
   RegisterRecipe({
@@ -48,7 +48,7 @@ RecipeBook::RecipeBook() {
       },
       "Bun + Cook Beef + Chop Lettuce",
       220,
-      70.0f,
+      65.0f,
   });
 
   RegisterRecipe({
@@ -59,7 +59,7 @@ RecipeBook::RecipeBook() {
       },
       "Chop Potato + Fry",
       120,
-      50.0f,
+      65.0f,
   });
 }
 

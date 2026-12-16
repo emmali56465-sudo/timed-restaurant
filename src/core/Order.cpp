@@ -1,27 +1,46 @@
 #include "core/Order.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <utility>
 
 namespace restaurant {
 
+namespace {
+
+std::uint32_t MakeRandomSeed() {
+  static std::atomic<std::uint32_t> counter{0};
+  std::random_device rd;
+  const auto now_ticks = static_cast<std::uint64_t>(
+      std::chrono::steady_clock::now().time_since_epoch().count());
+  const std::uint32_t mixed_time =
+      static_cast<std::uint32_t>(now_ticks ^ (now_ticks >> 32));
+  return rd() ^ mixed_time ^ (counter.fetch_add(1) * 0x9e3779b9u);
+}
+
+}  // namespace
+
 OrderManager::OrderManager(const RecipeBook& recipe_book,
                            std::vector<RecipeId> allowed_recipes,
-                           std::size_t max_active_orders, float spawn_interval)
+                           std::size_t max_active_orders, float spawn_interval,
+                           std::optional<std::uint32_t> random_seed)
     : recipe_book_(recipe_book),
       allowed_recipes_(std::move(allowed_recipes)),
       max_active_orders_(max_active_orders),
-      spawn_interval_(spawn_interval) {
+      spawn_interval_(spawn_interval),
+      fixed_seed_(random_seed) {
   if (allowed_recipes_.empty()) {
     allowed_recipes_.push_back(RecipeId::kGardenSalad);
   }
+  ReseedRng();
 }
 
 void OrderManager::Reset() {
   active_orders_.clear();
   spawn_elapsed_ = 0.0f;
   next_order_id_ = 1;
-  next_recipe_index_ = 0;
+  ReseedRng();
   total_score_ = 0;
   completed_count_ = 0;
   expired_count_ = 0;
@@ -37,7 +56,7 @@ bool OrderManager::SpawnOrder(RecipeId recipe_id, GameEventBus& event_bus) {
   }
 
   const Recipe* recipe = recipe_book_.FindById(recipe_id);
-  const float duration = recipe ? recipe->order_duration : 45.0f;
+  const float duration = recipe ? recipe->order_duration : 65.0f;
   const std::string dish_name = recipe ? recipe->name : ToString(recipe_id);
 
   Order order;
@@ -170,10 +189,14 @@ OrderServeOutcome OrderManager::TryServe(const Plate& plate,
   return {ServeResult::kSuccess, score_delta, matched_recipe, completed_id};
 }
 
+void OrderManager::ReseedRng() {
+  rng_.seed(fixed_seed_.has_value() ? *fixed_seed_ : MakeRandomSeed());
+}
+
 RecipeId OrderManager::PickNextRecipe() {
-  const RecipeId id = allowed_recipes_[next_recipe_index_];
-  next_recipe_index_ = (next_recipe_index_ + 1) % allowed_recipes_.size();
-  return id;
+  std::uniform_int_distribution<std::size_t> dist(
+      0, allowed_recipes_.size() - 1);
+  return allowed_recipes_[dist(rng_)];
 }
 
 }  // namespace restaurant
