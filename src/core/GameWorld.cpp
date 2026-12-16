@@ -90,7 +90,15 @@ void GameWorld::Interact() {
 
 void GameWorld::Chop(float dt) {
   if (state_ != GameState::kPlaying) return;
-  if (auto* station = Target()) station->Action(dt, events_);
+  auto* station = Target();
+  if (!station) return;
+  // 体验优化：若手里正拿着可切食材站在空切菜板前按 E/K，自动放上切菜板并立刻开始切配。
+  if (station->GetType() == StationType::kChoppingBoard && !station->IsOccupied() &&
+      held_ != nullptr && held_->GetCategory() == ItemCategory::kIngredient &&
+      static_cast<const Ingredient*>(held_.get())->CanChop()) {
+    station->Interact(held_, events_);
+  }
+  station->Action(dt, events_);
 }
 
 void GameWorld::Update(Vec2f movement, float seconds) {
@@ -177,6 +185,30 @@ GameResult GameWorld::GetResult() const {
 
 const MapTile* GameWorld::FacingStation() const {
   return map_.FacingStation(player_);
+}
+
+std::string GameWorld::HeldName() const {
+  if (!held_) {
+    return "empty";
+  }
+  if (held_->GetCategory() == ItemCategory::kPlate) {
+    const auto* plate = static_cast<const Plate*>(held_.get());
+    if (plate->IsEmpty()) {
+      return "Empty Plate";
+    }
+    if (auto recipe_id = recipe_book_.Match(*plate)) {
+      return ToString(*recipe_id);
+    }
+    std::string summary = "Plate(";
+    const auto& items = plate->GetIngredients();
+    for (std::size_t i = 0; i < items.size(); ++i) {
+      if (i > 0) summary += " + ";
+      summary += items[i].GetDisplayName();
+    }
+    summary += ")";
+    return summary;
+  }
+  return held_->GetDisplayName();
 }
 
 }  // namespace restaurant

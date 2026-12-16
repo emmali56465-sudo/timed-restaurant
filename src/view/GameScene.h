@@ -46,10 +46,15 @@ class GameScene : public cocos2d::Scene {
   cocos2d::DrawNode* highlight_ = nullptr;
   cocos2d::Sprite* avatar_sprite_ = nullptr;
   cocos2d::Sprite* held_sprite_ = nullptr;
+  cocos2d::Sprite* held_content_sprite_ = nullptr;
   std::string held_path_;
+  std::string held_content_path_;
   std::vector<cocos2d::Sprite*> station_sprites_;
   std::vector<cocos2d::Sprite*> item_sprites_;
+  std::vector<cocos2d::Sprite*> item_overlay_sprites_;
   std::vector<std::string> item_paths_;
+  std::vector<std::string> item_overlay_paths_;
+  std::vector<bool> prev_chopping_;
   float item_base_scale_ = 1.0f;
 
   std::set<cocos2d::EventKeyboard::KeyCode> held_;

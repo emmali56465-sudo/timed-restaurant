@@ -60,7 +60,7 @@ class GameWorld {
   // 视图层订阅事件（错单/烧焦/超时/关卡结束）。
   GameEventBus& GetEvents() { return events_; }
 
-  std::string HeldName() const { return held_ ? held_->GetDisplayName() : "empty"; }
+  std::string HeldName() const;
   // 视图层用来显示手持物图标（nullptr 表示空手）。
   const Item* GetHeldItem() const { return held_.get(); }
   const Player& GetPlayer() const { return player_; }

@@ -160,6 +160,63 @@ std::string ItemSpritePath(const restaurant::Item* item) {
   return "";
 }
 
+const char* CrateIngredientSpritePath(restaurant::IngredientType type) {
+  switch (type) {
+    case restaurant::IngredientType::kLettuce:
+      return "sprites/item_lettuce_raw.png";
+    case restaurant::IngredientType::kTomato:
+      return "sprites/item_tomato_raw.png";
+    case restaurant::IngredientType::kBeef:
+      return "sprites/item_beef_raw.png";
+    case restaurant::IngredientType::kBun:
+      return "sprites/item_bun.png";
+  }
+  return "";
+}
+
+const char* CrateShortLabel(restaurant::IngredientType type) {
+  switch (type) {
+    case restaurant::IngredientType::kLettuce:
+      return "LET";
+    case restaurant::IngredientType::kTomato:
+      return "TOM";
+    case restaurant::IngredientType::kBeef:
+      return "BEEF";
+    case restaurant::IngredientType::kBun:
+      return "BUN";
+  }
+  return "CRATE";
+}
+
+struct ItemVisual {
+  std::string base_path;
+  std::string overlay_path;
+};
+
+// 统一解析物品视觉（工位与厨师头顶共用）：
+// - 完整成品菜盘 -> 直接显示菜品图（沙拉/牛排/汉堡）
+// - 半成品菜盘（如仅装了切生菜）-> 餐盘底图 + 顶层食材图，一眼看出盘里有东西
+ItemVisual ResolveItemVisual(const restaurant::Item* item,
+                             const restaurant::RecipeBook& book) {
+  if (item == nullptr) {
+    return {"", ""};
+  }
+  if (item->GetCategory() == ItemCategory::kPlate) {
+    const auto* plate = static_cast<const restaurant::Plate*>(item);
+    if (plate->IsEmpty()) {
+      return {"sprites/item_plate.png", ""};
+    }
+    if (auto recipe = book.Match(*plate)) {
+      if (const char* dish = DishSpritePath(*recipe)) {
+        return {dish, ""};
+      }
+    }
+    const auto& ingredients = plate->GetIngredients();
+    return {"sprites/item_plate.png", ItemSpritePath(&ingredients.back())};
+  }
+  return {ItemSpritePath(item), ""};
+}
+
 cocos2d::Texture2D* GetTexture(const std::string& path) {
   static std::map<std::string, cocos2d::Texture2D*> cache;
   auto it = cache.find(path);
@@ -255,13 +312,20 @@ bool GameScene::init() {
     static_layer_->addChild(avatar_sprite_, 11);
   }
 
-  // 手持物图标：跟着厨师，显示在头顶
+  // 手持物图标：跟着厨师，显示在头顶（含半成品盘内食材叠加层）
   held_sprite_ = Sprite::create("sprites/item_plate.png");
   if (held_sprite_ != nullptr) {
     const auto content = held_sprite_->getContentSize();
-    held_sprite_->setScale(tile_size_.width * 0.38f / content.width);
+    held_sprite_->setScale(tile_size_.width * 0.44f / content.width);
     held_sprite_->setVisible(false);
     static_layer_->addChild(held_sprite_, 12);
+  }
+  held_content_sprite_ = Sprite::create("sprites/item_plate.png");
+  if (held_content_sprite_ != nullptr) {
+    const auto content = held_content_sprite_->getContentSize();
+    held_content_sprite_->setScale(tile_size_.width * 0.30f / content.width);
+    held_content_sprite_->setVisible(false);
+    static_layer_->addChild(held_content_sprite_, 13);
   }
 
   hud_ = HudLayer::create();
@@ -376,7 +440,10 @@ void GameScene::BuildStations() {
   const float h = tile_size_.height;
   station_sprites_.clear();
   item_sprites_.clear();
+  item_overlay_sprites_.clear();
   item_paths_.clear();
+  item_overlay_paths_.clear();
+  prev_chopping_.clear();
 
   for (const auto& station : world_->GetStations()) {
     const auto pos = station->GetPos();
@@ -397,18 +464,55 @@ void GameScene::BuildStations() {
     }
     station_sprites_.push_back(sprite);
 
-    // 占用物图标（初始隐藏）
+    // 取料箱中心叠加对应食材缩略图，避免 4 个箱子长得完全一样
+    const char* tag_text = StationLabel(station->GetType());
+    if (station->GetType() == StationType::kIngredientCrate) {
+      const auto* crate =
+          static_cast<const restaurant::IngredientCrate*>(station.get());
+      tag_text = CrateShortLabel(crate->GetIngredientType());
+      if (auto* emblem =
+              Sprite::create(CrateIngredientSpritePath(crate->GetIngredientType()))) {
+        const auto content = emblem->getContentSize();
+        emblem->setScale(w * 0.42f / content.width);
+        emblem->setPosition(center + Vec2(0, h * 0.08f));
+        emblem->setOpacity(220);
+        static_layer_->addChild(emblem, 1);
+      }
+    }
+
+    // 底部简洁工位名称标签，便于快速识别切菜板 / 灶台 / 台面 / 食材箱
+    if (tag_text != nullptr && tag_text[0] != '\0') {
+      auto* tag = Label::createWithSystemFont(tag_text, "Helvetica", 11);
+      tag->setPosition(Vec2(center.x, corner.y + h * 0.14f));
+      tag->setTextColor(Color4B(255, 255, 255, 235));
+      tag->enableOutline(Color4B(15, 18, 22, 220), 1);
+      static_layer_->addChild(tag, 2);
+    }
+
+    // 占用物图标（初始隐藏）+ 半成品盘内叠加层
     auto* item_sprite = Sprite::create("sprites/item_plate.png");
     if (item_sprite != nullptr) {
       const auto content = item_sprite->getContentSize();
       item_base_scale_ = w * 0.58f / content.width;
       item_sprite->setScale(item_base_scale_);
-      item_sprite->setPosition(center + Vec2(0, h * 0.04f));
+      item_sprite->setPosition(center + Vec2(0, h * 0.06f));
       item_sprite->setVisible(false);
       static_layer_->addChild(item_sprite, 3);
     }
     item_sprites_.push_back(item_sprite);
     item_paths_.emplace_back();
+
+    auto* overlay_sprite = Sprite::create("sprites/item_plate.png");
+    if (overlay_sprite != nullptr) {
+      const auto content = overlay_sprite->getContentSize();
+      overlay_sprite->setScale(w * 0.36f / content.width);
+      overlay_sprite->setPosition(center + Vec2(0, h * 0.08f));
+      overlay_sprite->setVisible(false);
+      static_layer_->addChild(overlay_sprite, 4);
+    }
+    item_overlay_sprites_.push_back(overlay_sprite);
+    item_overlay_paths_.emplace_back();
+    prev_chopping_.push_back(false);
   }
 }
 
@@ -430,20 +534,31 @@ void GameScene::RefreshDynamicLayer() {
     const Vec2 corner(pos.x * w, pos.y * h);
     const Vec2 center = corner + Vec2(w * 0.5f, h * 0.5f);
 
-    // 占用物：优先显示菜品图（盘子装好菜后），否则显示食材对应状态图
-    std::string path = ItemSpritePath(station->GetItem());
-    const auto* item = station->GetItem();
-    if (item != nullptr && item->GetCategory() == ItemCategory::kPlate) {
-      const auto* plate = static_cast<const restaurant::Plate*>(item);
-      if (auto recipe = world_->GetRecipeBook().Match(*plate)) {
-        if (const char* dish = DishSpritePath(*recipe)) {
-          path = dish;
-        }
-      }
+    // 占用物：完整菜品显示成品图，半成品餐盘叠加盘内食材图
+    const auto visual =
+        ResolveItemVisual(station->GetItem(), world_->GetRecipeBook());
+    if (i < item_sprites_.size() && item_paths_[i] != visual.base_path) {
+      ApplyTexture(item_sprites_[i], visual.base_path);
+      item_paths_[i] = visual.base_path;
     }
-    if (i < item_sprites_.size() && item_paths_[i] != path) {
-      ApplyTexture(item_sprites_[i], path);
-      item_paths_[i] = path;
+    if (i < item_overlay_sprites_.size() &&
+        item_overlay_paths_[i] != visual.overlay_path) {
+      ApplyTexture(item_overlay_sprites_[i], visual.overlay_path);
+      item_overlay_paths_[i] = visual.overlay_path;
+    }
+
+    // 检测切菜刚完成的瞬间，弹出 CHOPPED! 明确提示
+    const bool is_chopping_now =
+        station->GetType() == StationType::kChoppingBoard &&
+        station->GetProgress().has_value();
+    if (i < prev_chopping_.size()) {
+      if (prev_chopping_[i] && !is_chopping_now && station->IsOccupied() &&
+          station->GetItem()->GetCategory() == ItemCategory::kIngredient &&
+          static_cast<const restaurant::Ingredient*>(station->GetItem())
+                  ->GetState() == IngredientState::kChopped) {
+        SpawnFloatingText("CHOPPED!", center, Color4B(140, 245, 155, 255), 16);
+      }
+      prev_chopping_[i] = is_chopping_now;
     }
 
     if (i < item_sprites_.size() && item_sprites_[i] != nullptr &&
@@ -668,15 +783,24 @@ void GameScene::update(float dt) {
                                 pos.y * tile_size_.height);
   }
 
-  // 手持物图标跟随厨师头顶
-  const std::string held_path = ItemSpritePath(world_->GetHeldItem());
-  if (held_path != held_path_) {
-    ApplyTexture(held_sprite_, held_path);
-    held_path_ = held_path;
+  // 手持物图标跟随厨师头顶（完整菜品显示成品图，半成品盘显示盘+食材）
+  const auto held_visual =
+      ResolveItemVisual(world_->GetHeldItem(), world_->GetRecipeBook());
+  if (held_visual.base_path != held_path_) {
+    ApplyTexture(held_sprite_, held_visual.base_path);
+    held_path_ = held_visual.base_path;
   }
+  if (held_visual.overlay_path != held_content_path_) {
+    ApplyTexture(held_content_sprite_, held_visual.overlay_path);
+    held_content_path_ = held_visual.overlay_path;
+  }
+  const Vec2 held_pos(pos.x * tile_size_.width,
+                      pos.y * tile_size_.height + tile_size_.height * 0.45f);
   if (held_sprite_ != nullptr) {
-    held_sprite_->setPosition(pos.x * tile_size_.width,
-                              pos.y * tile_size_.height + tile_size_.height * 0.45f);
+    held_sprite_->setPosition(held_pos);
+  }
+  if (held_content_sprite_ != nullptr) {
+    held_content_sprite_->setPosition(held_pos + Vec2(0, tile_size_.height * 0.03f));
   }
 
   hud_->ShowPauseOverlay(world_->GetState() ==
