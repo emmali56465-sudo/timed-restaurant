@@ -76,34 +76,37 @@ bool ResultScene::init() {
   addChild(panel_glow, 1);
 
   auto* eyebrow = Label::createWithSystemFont(
-      level.name + "  |  LEVEL " + std::to_string(level_number),
-      "Helvetica", 18);
+      level.name + "  |  LEVEL " + std::to_string(level_number) +
+          (result_.player_count >= 2 ? "  |  2P CO-OP" : ""),
+      "Trebuchet MS", 18);
   eyebrow->setPosition(origin.x + visible_size.width * 0.5f,
-                       origin.y + visible_size.height * 0.76f);
-  eyebrow->setTextColor(Color4B(198, 207, 214, 255));
+                       origin.y + visible_size.height * 0.77f);
+  eyebrow->setTextColor(Color4B(210, 218, 224, 255));
   addChild(eyebrow, 2);
 
   auto* title = Label::createWithSystemFont(
-      passed ? "TARGET REACHED" : "TARGET MISSED", "Helvetica", 52);
+      passed ? "TARGET REACHED" : "TARGET MISSED", "Georgia", 50);
   title->setPosition(origin.x + visible_size.width * 0.5f,
-                     origin.y + visible_size.height * 0.67f);
+                     origin.y + visible_size.height * 0.68f);
   title->setTextColor(passed ? Color4B(127, 222, 154, 255)
                              : Color4B(241, 126, 118, 255));
+  title->enableShadow(Color4B(0, 0, 0, 180), Size(0, -3), 2);
   addChild(title, 2);
 
   auto* score =
-      Label::createWithSystemFont(std::to_string(result_.score), "Helvetica", 72);
+      Label::createWithSystemFont(std::to_string(result_.score), "Georgia", 72);
   score->setPosition(origin.x + visible_size.width * 0.5f,
-                     origin.y + visible_size.height * 0.50f);
+                     origin.y + visible_size.height * 0.53f);
   score->setTextColor(Color4B(255, 218, 121, 255));
+  score->enableShadow(Color4B(0, 0, 0, 170), Size(0, -3), 2);
   addChild(score, 2);
 
   auto* score_caption = Label::createWithSystemFont(
       "FINAL SCORE  /  TARGET " + std::to_string(result_.target_score),
-      "Helvetica", 20);
+      "Trebuchet MS", 19);
   score_caption->setPosition(origin.x + visible_size.width * 0.5f,
-                             origin.y + visible_size.height * 0.41f);
-  score_caption->setTextColor(Color4B(203, 212, 220, 255));
+                             origin.y + visible_size.height * 0.44f);
+  score_caption->setTextColor(Color4B(214, 222, 230, 255));
   addChild(score_caption, 2);
 
   auto* combo_badge = DrawNode::create();
@@ -126,7 +129,7 @@ bool ResultScene::init() {
       "BEST COMBO  x" + std::to_string(result_.max_combo) +
       "          COMBO BONUS  +" + std::to_string(result_.combo_bonus);
   auto* combo_stats_label =
-      Label::createWithSystemFont(combo_stats, "Helvetica", 18);
+      Label::createWithSystemFont(combo_stats, "Trebuchet MS", 18);
   combo_stats_label->setPosition(origin.x + visible_size.width * 0.5f,
                                  origin.y + visible_size.height * 0.38f);
   combo_stats_label->setTextColor(Color4B(255, 218, 121, 255));
@@ -136,10 +139,10 @@ bool ResultScene::init() {
       "SERVED  " + std::to_string(result_.completed) +
       "     EXPIRED  " + std::to_string(result_.expired) +
       "     MISTAKES  " + std::to_string(result_.wrong);
-  auto* stats_label = Label::createWithSystemFont(stats, "Helvetica", 19);
+  auto* stats_label = Label::createWithSystemFont(stats, "Trebuchet MS", 19);
   stats_label->setPosition(origin.x + visible_size.width * 0.5f,
                            origin.y + visible_size.height * 0.305f);
-  stats_label->setTextColor(Color4B(190, 199, 207, 255));
+  stats_label->setTextColor(Color4B(206, 214, 222, 255));
   addChild(stats_label, 2);
 
   const int score_gap = std::max(0, result_.target_score - result_.score);
@@ -148,15 +151,17 @@ bool ResultScene::init() {
                    std::to_string(result_.score - result_.target_score)
              : "POINTS TO TARGET  " + std::to_string(score_gap);
   auto* target_note_label =
-      Label::createWithSystemFont(target_note, "Helvetica", 15);
+      Label::createWithSystemFont(target_note, "Trebuchet MS", 15);
   target_note_label->setPosition(origin.x + visible_size.width * 0.5f,
                                  origin.y + visible_size.height * 0.265f);
   target_note_label->setTextColor(passed ? Color4B(127, 222, 154, 255)
                                          : Color4B(241, 126, 118, 255));
   addChild(target_note_label, 2);
 
-  auto* replay_label = Label::createWithSystemFont("REPLAY LEVEL", "Helvetica", 24);
+  auto* replay_label =
+      Label::createWithSystemFont("REPLAY LEVEL", "Trebuchet MS", 24);
   replay_label->setTextColor(Color4B(255, 255, 255, 255));
+  replay_label->enableShadow(Color4B(0, 0, 0, 170), Size(0, -2), 1);
   auto* replay = MenuItemLabel::create(
       replay_label, CC_CALLBACK_1(ResultScene::OnReplay, this));
   replay->setPosition(origin.x + visible_size.width * 0.39f,
@@ -164,16 +169,20 @@ bool ResultScene::init() {
 
   MenuItemLabel* next = nullptr;
   if (passed && result_.level == restaurant::LevelId::kStreetKitchen) {
-    auto* next_label = Label::createWithSystemFont("NEXT LEVEL", "Helvetica", 24);
+    auto* next_label =
+        Label::createWithSystemFont("NEXT LEVEL", "Trebuchet MS", 24);
     next_label->setTextColor(Color4B(255, 218, 121, 255));
+    next_label->enableShadow(Color4B(0, 0, 0, 170), Size(0, -2), 1);
     next = MenuItemLabel::create(
         next_label, CC_CALLBACK_1(ResultScene::OnNextLevel, this));
     next->setPosition(origin.x + visible_size.width * 0.50f,
                       origin.y + visible_size.height * 0.19f);
   }
 
-  auto* menu_label = Label::createWithSystemFont("MAIN MENU", "Helvetica", 22);
-  menu_label->setTextColor(Color4B(196, 205, 213, 255));
+  auto* menu_label =
+      Label::createWithSystemFont("MAIN MENU", "Trebuchet MS", 22);
+  menu_label->setTextColor(Color4B(216, 222, 228, 255));
+  menu_label->enableShadow(Color4B(0, 0, 0, 170), Size(0, -2), 1);
   auto* menu = MenuItemLabel::create(
       menu_label, CC_CALLBACK_1(ResultScene::OnReturnMenu, this));
   menu->setPosition(origin.x + (next ? visible_size.width * 0.61f
@@ -187,10 +196,11 @@ bool ResultScene::init() {
   auto* hint = Label::createWithSystemFont(
       next ? "R  Replay     Enter  Next level     Esc  Main menu"
            : "R  Replay     Esc  Main menu",
-      "Helvetica", 17);
+      "Trebuchet MS", 17);
   hint->setPosition(origin.x + visible_size.width * 0.5f,
                     origin.y + visible_size.height * 0.09f);
-  hint->setTextColor(Color4B(150, 161, 171, 255));
+  hint->setTextColor(Color4B(234, 226, 212, 240));
+  hint->enableShadow(Color4B(0, 0, 0, 200), Size(0, -2), 2);
   addChild(hint, 2);
 
   auto* keyboard = EventListenerKeyboard::create();

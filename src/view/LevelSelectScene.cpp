@@ -43,34 +43,28 @@ bool LevelSelectScene::init() {
     bg_sprite->setPosition(center_x, origin.y + visible_size.height * 0.5f);
     addChild(bg_sprite, 0);
 
-    auto* scrim = LayerColor::create(Color4B(14, 18, 22, 118));
+    auto* scrim = LayerColor::create(Color4B(14, 18, 22, 102));
     addChild(scrim, 0);
   }
 
-  // 顶部与底部半透明深色功能条（留足垂直间距，同时透出小馆背景细节）
+  // 布局参考线（去掉顶部/底部粗黑条，让背景手绘元素完整通透展示）
   const float header_bottom = visible_size.height - 116.0f;
   const float footer_height = 60.0f;
-  auto* decoration = DrawNode::create();
-  decoration->setPosition(origin);
-  decoration->drawSolidRect(Vec2(0, header_bottom),
-                            Vec2(visible_size.width, visible_size.height),
-                            Color4F(0.06f, 0.09f, 0.12f, 0.76f));
-  decoration->drawSolidRect(Vec2(0, 0),
-                            Vec2(visible_size.width, footer_height),
-                            Color4F(0.06f, 0.09f, 0.12f, 0.78f));
-  addChild(decoration, 1);
 
-  // 标题与副标题（y = 678 / 630）
+  // 标题与副标题（Georgia 衬线标题 + 投影，直接清晰浮于背景之上）
   auto* title =
-      Label::createWithSystemFont("CHOOSE YOUR KITCHEN", "Helvetica", 42);
-  title->setPosition(center_x, origin.y + visible_size.height - 42.0f);
-  title->setTextColor(Color4B(255, 211, 105, 255));
+      Label::createWithSystemFont("CHOOSE YOUR KITCHEN", "Georgia", 42);
+  title->setPosition(center_x, origin.y + visible_size.height - 44.0f);
+  title->setTextColor(Color4B(255, 216, 118, 255));
+  title->enableShadow(Color4B(0, 0, 0, 210), Size(0, -3), 3);
   addChild(title, 2);
 
   auto* subtitle = Label::createWithSystemFont(
-      "Each level has its own layout, target, and order mix.", "Helvetica", 17);
-  subtitle->setPosition(center_x, origin.y + visible_size.height - 88.0f);
-  subtitle->setTextColor(Color4B(196, 205, 214, 255));
+      "Each level has its own layout, target, and order mix.", "Trebuchet MS",
+      18);
+  subtitle->setPosition(center_x, origin.y + visible_size.height - 90.0f);
+  subtitle->setTextColor(Color4B(236, 232, 222, 245));
+  subtitle->enableShadow(Color4B(0, 0, 0, 190), Size(0, -2), 2);
   addChild(subtitle, 2);
 
   // 1P / 2P 模式切换横幅（y = 518 .. 588，高度 70px，两行文字上下错开 30px）
@@ -80,13 +74,13 @@ bool LevelSelectScene::init() {
   auto* mode_strip = DrawNode::create();
   mode_strip->drawSolidRect(Vec2(center_x - strip_half_w, strip_bottom),
                             Vec2(center_x + strip_half_w, strip_top),
-                            Color4F(0.18f, 0.25f, 0.33f, 0.92f));
+                            Color4F(0.14f, 0.20f, 0.27f, 0.86f));
   mode_strip->drawRect(Vec2(center_x - strip_half_w, strip_bottom),
                        Vec2(center_x + strip_half_w, strip_top),
-                       Color4F(0.42f, 0.78f, 0.94f, 0.75f));
+                       Color4F(0.42f, 0.78f, 0.94f, 0.78f));
   addChild(mode_strip, 2);
 
-  mode_toggle_label_ = Label::createWithSystemFont("MODE", "Helvetica", 18);
+  mode_toggle_label_ = Label::createWithSystemFont("MODE", "Trebuchet MS", 18);
   mode_toggle_btn_ = MenuItemLabel::create(
       mode_toggle_label_,
       CC_CALLBACK_1(LevelSelectScene::OnTogglePlayerMode, this));
@@ -96,9 +90,9 @@ bool LevelSelectScene::init() {
   mode_menu->setPosition(Vec2::ZERO);
   addChild(mode_menu, 4);
 
-  controls_preview_label_ = Label::createWithSystemFont("", "Helvetica", 14);
+  controls_preview_label_ = Label::createWithSystemFont("", "Trebuchet MS", 14);
   controls_preview_label_->setPosition(center_x, strip_bottom + 18.0f);
-  controls_preview_label_->setTextColor(Color4B(190, 206, 220, 255));
+  controls_preview_label_->setTextColor(Color4B(206, 220, 232, 255));
   addChild(controls_preview_label_, 3);
   RefreshModeBanner();
 
@@ -132,49 +126,49 @@ bool LevelSelectScene::init() {
     auto* number = Label::createWithSystemFont(
         level.id < 10 ? "0" + std::to_string(level.id)
                       : std::to_string(level.id),
-        "Helvetica", 19);
+        "Georgia", 19);
     number->setPosition(upper.x - 42.0f, upper.y - 42.0f);
     number->setTextColor(accent);
     addChild(number, 3);
 
     auto* level_tag = Label::createWithSystemFont(
-        "LEVEL " + std::to_string(level.id), "Helvetica", 16);
+        "LEVEL " + std::to_string(level.id), "Trebuchet MS", 16);
     level_tag->setAnchorPoint(Vec2(0.0f, 1.0f));
     level_tag->setPosition(lower.x + 26.0f, upper.y - 24.0f);
     level_tag->setTextColor(accent);
     addChild(level_tag, 3);
 
-    auto* name = Label::createWithSystemFont(level.name, "Helvetica", 28);
+    auto* name = Label::createWithSystemFont(level.name, "Georgia", 28);
     name->setAnchorPoint(Vec2(0.0f, 1.0f));
     name->setPosition(lower.x + 26.0f, upper.y - 54.0f);
-    name->setTextColor(Color4B(250, 250, 250, 255));
+    name->setTextColor(Color4B(252, 250, 246, 255));
     addChild(name, 3);
 
     auto* description =
-        Label::createWithSystemFont(level.subtitle, "Helvetica", 17);
+        Label::createWithSystemFont(level.subtitle, "Trebuchet MS", 17);
     description->setAnchorPoint(Vec2(0.0f, 1.0f));
     description->setPosition(lower.x + 26.0f, upper.y - 98.0f);
     description->setDimensions(card_width - 52.0f, 70.0f);
     description->setVerticalAlignment(TextVAlignment::TOP);
-    description->setTextColor(Color4B(188, 198, 208, 255));
+    description->setTextColor(Color4B(198, 208, 218, 255));
     addChild(description, 3);
 
     auto* order_mix = Label::createWithSystemFont(
-        "MENU:  " + level.order_summary, "Helvetica", 16);
+        "MENU:  " + level.order_summary, "Trebuchet MS", 16);
     order_mix->setAnchorPoint(Vec2(0.0f, 1.0f));
     order_mix->setPosition(lower.x + 26.0f, lower.y + 168.0f);
     order_mix->setDimensions(card_width - 52.0f, 44.0f);
     order_mix->setVerticalAlignment(TextVAlignment::TOP);
-    order_mix->setTextColor(Color4B(236, 205, 130, 255));
+    order_mix->setTextColor(Color4B(242, 210, 134, 255));
     addChild(order_mix, 3);
 
     auto* goal = Label::createWithSystemFont(
         "TARGET " + std::to_string(level.target_score) + "   |   TIME " +
             std::to_string(static_cast<int>(level.duration_seconds)) + "s",
-        "Helvetica", 17);
+        "Trebuchet MS", 17);
     goal->setAnchorPoint(Vec2(0.0f, 1.0f));
     goal->setPosition(lower.x + 26.0f, lower.y + 112.0f);
-    goal->setTextColor(Color4B(215, 222, 230, 255));
+    goal->setTextColor(Color4B(222, 228, 234, 255));
     addChild(goal, 3);
 
     // 进入关卡按钮居中对齐，与上方 TARGET 行保持充裕间距
@@ -191,7 +185,7 @@ bool LevelSelectScene::init() {
     addChild(enter_panel, 3);
 
     auto* enter_label =
-        Label::createWithSystemFont("PLAY KITCHEN  >", "Helvetica", 19);
+        Label::createWithSystemFont("PLAY KITCHEN  >", "Trebuchet MS", 19);
     enter_label->setTextColor(Color4B(255, 255, 255, 255));
     auto* enter = MenuItemLabel::create(
         enter_label,
@@ -208,10 +202,11 @@ bool LevelSelectScene::init() {
   add_card(level_one, left_x, Color4B(105, 196, 136, 255));
   add_card(level_two, right_x, Color4B(235, 139, 91, 255));
 
-  // 底部返回按钮与快捷键提示错开排布
+  // 底部返回按钮与快捷键提示（加投影确保无黑条时依然清晰）
   auto* back_label =
-      Label::createWithSystemFont("< BACK TO MENU", "Helvetica", 19);
-  back_label->setTextColor(Color4B(190, 198, 207, 255));
+      Label::createWithSystemFont("< BACK TO MENU", "Trebuchet MS", 19);
+  back_label->setTextColor(Color4B(245, 240, 232, 255));
+  back_label->enableShadow(Color4B(0, 0, 0, 210), Size(0, -2), 2);
   auto* back = MenuItemLabel::create(
       back_label, CC_CALLBACK_1(LevelSelectScene::OnBack, this));
   back->setPosition(origin.x + 125.0f, origin.y + footer_height * 0.5f);
@@ -221,9 +216,10 @@ bool LevelSelectScene::init() {
 
   auto* bottom_hint = Label::createWithSystemFont(
       "M / Tab: Switch 1P / 2P     |     1 / 2: Quick Start     |     Esc: Back",
-      "Helvetica", 14);
+      "Trebuchet MS", 15);
   bottom_hint->setPosition(center_x + 70.0f, origin.y + footer_height * 0.5f);
-  bottom_hint->setTextColor(Color4B(132, 146, 158, 255));
+  bottom_hint->setTextColor(Color4B(238, 232, 220, 240));
+  bottom_hint->enableShadow(Color4B(0, 0, 0, 210), Size(0, -2), 2);
   addChild(bottom_hint, 2);
 
   auto* keyboard = EventListenerKeyboard::create();
