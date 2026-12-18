@@ -154,11 +154,11 @@ bool HudLayer::init() {
 
   auto* pause_label = Label::createWithSystemFont("II", "Helvetica", 25);
   pause_label->setTextColor(Color4B(245, 245, 245, 255));
-  pause_button_ = MenuItemLabel::create(
+  auto* pause_button = MenuItemLabel::create(
       pause_label, CC_CALLBACK_1(HudLayer::OnPausePressed, this));
-  pause_button_->setPosition(origin.x + visible_size.width - 34.0f,
-                             origin.y + visible_size.height - 34.0f);
-  auto* top_menu = Menu::create(pause_button_, nullptr);
+  pause_button->setPosition(origin.x + visible_size.width - 34.0f,
+                            origin.y + visible_size.height - 34.0f);
+  auto* top_menu = Menu::create(pause_button, nullptr);
   top_menu->setPosition(Vec2::ZERO);
   addChild(top_menu, 3);
 
@@ -315,10 +315,6 @@ void HudLayer::ShowPauseOverlay(bool visible) {
   if (visible) {
     pause_overlay_->setLocalZOrder(100);
   }
-}
-
-bool HudLayer::IsPauseOverlayVisible() const {
-  return pause_overlay_ && pause_overlay_->isVisible();
 }
 
 void HudLayer::SetPauseRequestHandler(std::function<void()> handler) {
@@ -591,29 +587,29 @@ void HudLayer::BuildPauseOverlay() {
 
   auto* continue_label = Label::createWithSystemFont("CONTINUE", "Helvetica", 26);
   continue_label->setTextColor(Color4B(255, 255, 255, 255));
-  continue_button_ = MenuItemLabel::create(
+  auto* continue_button = MenuItemLabel::create(
       continue_label, CC_CALLBACK_1(HudLayer::OnContinuePressed, this));
-  continue_button_->setPosition(visible_size.width * 0.5f,
-                                visible_size.height * 0.45f);
+  continue_button->setPosition(visible_size.width * 0.5f,
+                               visible_size.height * 0.45f);
 
   auto* restart_label =
       Label::createWithSystemFont("RESTART LEVEL", "Helvetica", 23);
   restart_label->setTextColor(Color4B(205, 214, 222, 255));
-  restart_button_ = MenuItemLabel::create(
+  auto* restart_button = MenuItemLabel::create(
       restart_label, CC_CALLBACK_1(HudLayer::OnRestartPressed, this));
-  restart_button_->setPosition(visible_size.width * 0.5f,
-                               visible_size.height * 0.325f);
+  restart_button->setPosition(visible_size.width * 0.5f,
+                              visible_size.height * 0.325f);
 
   auto* select_label = Label::createWithSystemFont(
       "RETURN TO LEVEL SELECT", "Helvetica", 21);
   select_label->setTextColor(Color4B(205, 214, 222, 255));
-  level_select_button_ = MenuItemLabel::create(
+  auto* level_select_button = MenuItemLabel::create(
       select_label, CC_CALLBACK_1(HudLayer::OnLevelSelectPressed, this));
-  level_select_button_->setPosition(visible_size.width * 0.5f,
-                                    visible_size.height * 0.235f);
+  level_select_button->setPosition(visible_size.width * 0.5f,
+                                   visible_size.height * 0.235f);
 
-  auto* menu = Menu::create(continue_button_, restart_button_,
-                            level_select_button_, nullptr);
+  auto* menu = Menu::create(continue_button, restart_button,
+                            level_select_button, nullptr);
   menu->setPosition(Vec2::ZERO);
   pause_overlay_->addChild(menu, 3);
 

@@ -33,7 +33,6 @@ class HudLayer : public cocos2d::Layer {
   void BindEventBus(restaurant::GameEventBus& event_bus);
 
   void ShowPauseOverlay(bool visible);
-  bool IsPauseOverlayVisible() const;
 
   void SetPauseRequestHandler(std::function<void()> handler);
   void SetResumeRequestHandler(std::function<void()> handler);
@@ -79,10 +78,6 @@ class HudLayer : public cocos2d::Layer {
   cocos2d::Label* toast_label_ = nullptr;
   cocos2d::DrawNode* toast_background_ = nullptr;
   cocos2d::LayerColor* pause_overlay_ = nullptr;
-  cocos2d::MenuItemLabel* pause_button_ = nullptr;
-  cocos2d::MenuItemLabel* continue_button_ = nullptr;
-  cocos2d::MenuItemLabel* restart_button_ = nullptr;
-  cocos2d::MenuItemLabel* level_select_button_ = nullptr;
   OrderCard cards_[kMaxOrderCards];
 
   float order_card_width_ = 196.0f;

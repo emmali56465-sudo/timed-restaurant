@@ -50,16 +50,13 @@ class GameWorld {
   float GetRemainingTime() const { return remaining_time_; }
   float GetTimeLimit() const { return config_.time_limit; }
   int GetTargetScore() const { return config_.target_score; }
-  bool IsCleared() const { return GetScore() >= config_.target_score; }
   int GetCurrentCombo() const;
   int GetMaxCombo() const;
 
   // 汇总本局结算数据（供 ResultScene 使用）。
   GameResult GetResult() const;
-  const LevelConfig& GetConfig() const { return config_; }
   const RecipeBook& GetRecipeBook() const { return recipe_book_; }
   OrderManager* GetOrderManager() { return order_manager_.get(); }
-  const OrderManager* GetOrderManager() const { return order_manager_.get(); }
   const std::vector<std::unique_ptr<Station>>& GetStations() const {
     return stations_;
   }
@@ -70,7 +67,6 @@ class GameWorld {
   std::string HeldName(std::size_t player_index = 0) const;
   const Item* GetHeldItem(std::size_t player_index = 0) const;
   const Player& GetPlayer(std::size_t player_index = 0) const;
-  const KitchenMap& GetMap() const { return map_; }
   const MapTile* FacingStation(std::size_t player_index = 0) const;
 
  private:

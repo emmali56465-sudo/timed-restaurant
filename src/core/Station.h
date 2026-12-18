@@ -1,5 +1,4 @@
-#ifndef TIMED_RESTAURANT_CORE_STATION_H_
-#define TIMED_RESTAURANT_CORE_STATION_H_
+#pragma once
 
 #include <functional>
 #include <memory>
@@ -109,57 +108,64 @@ class ChoppingBoard : public Station {
 };
 
 // ============================================================================
-// Stove（灶台 / 加热工位）
-// - 放入可加热食材（如切好的牛肉）后，Update(dt) 自动推进加热进度。
-// - 加热完成后进入 kCooked 宽限期（IsBurningWarning() == true），超时未取出
-//   将变为 kBurnt 并发出 EventType::kItemBurnt 事件。
+// TimedProcessingStation（定时加工工位公共实现）
+// - 统一处理取放、装盘、加工进度、烧焦宽限和警告。
+// - 灶台与油炸锅通过 ProcessingKind 参数区分食材判定、完成动作和提示文字。
 // ============================================================================
-class Stove : public Station {
+class TimedProcessingStation : public Station {
+ protected:
+  enum class ProcessingKind {
+    kCook,
+    kFry,
+  };
+
+  TimedProcessingStation(StationType type, GridPos pos, ProcessingKind kind,
+                         float process_duration, float burn_grace_duration);
+
+ public:
+  bool Interact(std::unique_ptr<Item>& held_item,
+                GameEventBus& event_bus) override;
+  void Update(float dt, GameEventBus& event_bus) override;
+  std::optional<float> GetProgress() const override;
+  bool IsBurningWarning() const override;
+
+ private:
+  bool CanProcess(const Ingredient& ingredient) const;
+  bool FinishProcess(Ingredient& ingredient) const;
+  const char* EmptyWarning() const;
+  const char* InvalidHeldWarning() const;
+  const char* OccupiedWarning() const;
+  const char* BurntMessage() const;
+
+  ProcessingKind kind_;
+  float process_duration_;
+  float burn_grace_duration_;
+  float process_elapsed_ = 0.0f;
+  float burn_elapsed_ = 0.0f;
+};
+
+// ============================================================================
+// Stove（灶台 / 加热工位）
+// ============================================================================
+class Stove : public TimedProcessingStation {
  public:
   static constexpr float kDefaultCookDuration = 4.0f;
   static constexpr float kDefaultBurnGraceDuration = 5.0f;
 
   explicit Stove(GridPos pos, float cook_duration = kDefaultCookDuration,
                  float burn_grace_duration = kDefaultBurnGraceDuration);
-
-  bool Interact(std::unique_ptr<Item>& held_item,
-                GameEventBus& event_bus) override;
-  void Update(float dt, GameEventBus& event_bus) override;
-  std::optional<float> GetProgress() const override;
-  bool IsBurningWarning() const override;
-
- private:
-  float cook_duration_;
-  float burn_grace_duration_;
-  float cook_elapsed_ = 0.0f;
-  float burn_elapsed_ = 0.0f;
 };
 
 // ============================================================================
 // Fryer（油炸锅 / 炸制工位）
-// - 与 Stove 同构：放入切好的土豆后自动推进炸制进度，熟后进入烧焦宽限期，
-//   超时未取出会变为 kBurnt 并发出 kItemBurnt 事件。
-// - 与 Stove 的区别仅在「接受哪些食材」（CanFry / MarkFried）与时长更短。
 // ============================================================================
-class Fryer : public Station {
+class Fryer : public TimedProcessingStation {
  public:
   static constexpr float kDefaultFryDuration = 3.0f;
   static constexpr float kDefaultBurnGraceDuration = 4.0f;
 
   explicit Fryer(GridPos pos, float fry_duration = kDefaultFryDuration,
                  float burn_grace_duration = kDefaultBurnGraceDuration);
-
-  bool Interact(std::unique_ptr<Item>& held_item,
-                GameEventBus& event_bus) override;
-  void Update(float dt, GameEventBus& event_bus) override;
-  std::optional<float> GetProgress() const override;
-  bool IsBurningWarning() const override;
-
- private:
-  float fry_duration_;
-  float burn_grace_duration_;
-  float fry_elapsed_ = 0.0f;
-  float burn_elapsed_ = 0.0f;
 };
 
 // ============================================================================
@@ -238,5 +244,3 @@ class TrashBin : public Station {
 };
 
 }  // namespace restaurant
-
-#endif  // TIMED_RESTAURANT_CORE_STATION_H_

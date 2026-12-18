@@ -1,7 +1,5 @@
 #include "view/AppDelegate.h"
 
-#include "view/GameScene.h"
-#include "view/LevelSelectScene.h"
 #include "view/MenuScene.h"
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32)
@@ -14,6 +12,50 @@ USING_NS_CC;
 
 namespace {
 const cocos2d::Size kDesignResolutionSize(1280, 720);
+
+void ToggleFullscreen() {
+  auto* glview =
+      dynamic_cast<GLViewImpl*>(Director::getInstance()->getOpenGLView());
+  if (glview == nullptr) {
+    return;
+  }
+
+  if (glview->isFullscreen()) {
+    glview->setWindowed(static_cast<int>(kDesignResolutionSize.width),
+                        static_cast<int>(kDesignResolutionSize.height));
+  } else {
+    glview->setFullscreen();
+  }
+}
+
+void InstallFullscreenShortcut() {
+  static EventListenerKeyboard* listener = nullptr;
+  if (listener != nullptr) {
+    return;
+  }
+
+  listener = EventListenerKeyboard::create();
+  listener->onKeyPressed = [](EventKeyboard::KeyCode key, Event* event) {
+    bool toggle = key == EventKeyboard::KeyCode::KEY_F11;
+
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32)
+    const bool enter = key == EventKeyboard::KeyCode::KEY_ENTER ||
+                       key == EventKeyboard::KeyCode::KEY_KP_ENTER;
+    const bool alt_down = (::GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+    toggle = toggle || (enter && alt_down);
+#endif
+
+    if (toggle) {
+      ToggleFullscreen();
+      if (event != nullptr) {
+        event->stopPropagation();
+      }
+    }
+  };
+  Director::getInstance()
+      ->getEventDispatcher()
+      ->addEventListenerWithFixedPriority(listener, -1);
+}
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32)
 // 关闭游戏窗口的输入法关联。
@@ -49,13 +91,13 @@ bool AppDelegate::applicationDidFinishLaunching() {
   glview->setDesignResolutionSize(kDesignResolutionSize.width,
                                   kDesignResolutionSize.height,
                                   ResolutionPolicy::SHOW_ALL);
+  InstallFullscreenShortcut();
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_WIN32)
   DisableImeForGameWindow();
 #endif
 
-  auto* scene = MenuScene::createScene(
-      [] { return static_cast<Scene*>(LevelSelectScene::createScene()); });
+  auto* scene = MenuScene::createScene();
   director->runWithScene(scene);
   return true;
 }

@@ -12,7 +12,6 @@
 // GameScene 只负责渲染世界状态、转发输入，以及衔接选关/暂停/结算流程。
 class GameScene : public cocos2d::Scene {
  public:
-  static cocos2d::Scene* createScene();
   static cocos2d::Scene* createLevelScene(restaurant::LevelId level,
                                           int player_count = 1);
 
@@ -57,7 +56,6 @@ class GameScene : public cocos2d::Scene {
   cocos2d::DrawNode* static_layer_ = nullptr;
   cocos2d::DrawNode* dynamic_layer_ = nullptr;
   std::vector<PlayerVisual> player_visuals_;
-  std::vector<cocos2d::Sprite*> station_sprites_;
   std::vector<cocos2d::Sprite*> item_sprites_;
   std::vector<cocos2d::Sprite*> item_overlay_sprites_;
   std::vector<std::string> item_paths_;

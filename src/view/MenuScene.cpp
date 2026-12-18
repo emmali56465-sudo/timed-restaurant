@@ -2,14 +2,14 @@
 
 #include <algorithm>
 #include <new>
-#include <utility>
+
+#include "view/LevelSelectScene.h"
 
 USING_NS_CC;
 
-MenuScene* MenuScene::createScene(SceneFactory start_game_factory) {
+MenuScene* MenuScene::createScene() {
   auto* scene = new (std::nothrow) MenuScene();
   if (scene && scene->init()) {
-    scene->start_game_factory_ = std::move(start_game_factory);
     scene->autorelease();
     return scene;
   }
@@ -159,25 +159,7 @@ bool MenuScene::init() {
 }
 
 void MenuScene::OnStartGame(Ref*) {
-  if (!start_game_factory_) {
-    if (auto* old = getChildByName("menu-warning")) {
-      old->removeFromParent();
-    }
-
-    const auto visible_size = Director::getInstance()->getVisibleSize();
-    const auto origin = Director::getInstance()->getVisibleOrigin();
-    auto* warning =
-        Label::createWithSystemFont("Level selection is not connected yet.",
-                                    "Trebuchet MS", 20);
-    warning->setName("menu-warning");
-    warning->setTextColor(Color4B(255, 100, 100, 255));
-    warning->setPosition(
-        Vec2(origin.x + visible_size.width * 0.5f, origin.y + visible_size.height * 0.18f));
-    addChild(warning, 3);
-    return;
-  }
-
-  auto* next_scene = start_game_factory_();
+  auto* next_scene = LevelSelectScene::createScene();
   if (next_scene) {
     Director::getInstance()->pushScene(next_scene);
   }

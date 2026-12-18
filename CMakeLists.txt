@@ -22,34 +22,17 @@ if(MSVC)
     add_compile_options(/utf-8)
 endif()
 
-if(CORE_SOURCES)
-    add_library(restaurant_core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
-else()
-    add_library(restaurant_core INTERFACE)
-endif()
-
-if(CORE_SOURCES)
-    target_include_directories(restaurant_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_compile_features(restaurant_core PUBLIC cxx_std_17)
-    if(MSVC)
-        target_compile_options(restaurant_core PUBLIC /std:c++17)
-    else()
-        target_compile_options(restaurant_core PUBLIC -std=c++17)
-    endif()
-else()
-    target_include_directories(restaurant_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_compile_features(restaurant_core INTERFACE cxx_std_17)
-    if(MSVC)
-        target_compile_options(restaurant_core INTERFACE /std:c++17)
-    else()
-        target_compile_options(restaurant_core INTERFACE -std=c++17)
-    endif()
-endif()
+add_library(restaurant_core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
+target_include_directories(restaurant_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(restaurant_core PUBLIC cxx_std_17)
 
 # ==============================================================================
 # 2. Cocos2d-x Game Executable
 # ==============================================================================
 if(BUILD_GAME)
+    # 关闭预编译头，解决 precheader.pch 找不到的报错
+    set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
+
     if(NOT DEFINED COCOS2DX_ROOT_PATH)
         set(COCOS2DX_ROOT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cocos2d")
     endif()
@@ -122,27 +105,22 @@ target_link_libraries(${APP_NAME} cocos2d restaurant_core $<$<PLATFORM_ID:Window
 # 包含必要的头文件路径
 target_include_directories(${APP_NAME}
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/view"
     PRIVATE "${COCOS2DX_ROOT_PATH}/cocos/audio/include/"
 )
 
-    setup_cocos_app_config(${APP_NAME})
-    if(APPLE AND MACOSX)
-        target_link_libraries(${APP_NAME} "-framework Carbon" "-framework Cocoa")
-        set_target_properties(${APP_NAME} PROPERTIES
-            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/proj.mac/Info.plist"
-            RESOURCE "${APP_UI_RES}"
-        )
-    elseif(WINDOWS)
-        cocos_copy_target_dll(${APP_NAME})
-        cocos_get_resource_path(APP_RES_DIR ${APP_NAME})
-        cocos_copy_target_res(${APP_NAME} LINK_TO ${APP_RES_DIR} FOLDERS "${GAME_RES_FOLDER}")
-    endif()
+setup_cocos_app_config(${APP_NAME})
+if(APPLE AND MACOSX)
+    target_link_libraries(${APP_NAME} "-framework Carbon" "-framework Cocoa")
+    set_target_properties(${APP_NAME} PROPERTIES
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/proj.mac/Info.plist"
+        RESOURCE "${APP_UI_RES}"
+    )
+elseif(WINDOWS)
+    cocos_copy_target_dll(${APP_NAME})
+    cocos_get_resource_path(APP_RES_DIR ${APP_NAME})
+    cocos_copy_target_res(${APP_NAME} LINK_TO ${APP_RES_DIR} FOLDERS "${GAME_RES_FOLDER}")
 endif()
-
-
-    # 关闭预编译头，解决 precheader.pch 找不到的报错
-    set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
+endif()
 
 # ==============================================================================
 # 3. Unit Tests (Pure C++, runs without graphics window)

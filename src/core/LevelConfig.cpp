@@ -84,7 +84,6 @@ LevelConfig LoadLevel(LevelId level) {
     case LevelId::kStreetKitchen:
       // 关卡 1 · 街角小馆：取料 → 切配 → 加热 → 装盘 → 出餐沿北墙一字排开，
       // 再沿东墙向下折返（U 型环绕），玩家动线最短。
-      config.name = "Street Kitchen";
       config.spawn = {6.5f, 3.5f};
       config.spawn_p2 = {9.5f, 3.5f};
       config.time_limit = 120.0f;
@@ -114,7 +113,6 @@ LevelConfig LoadLevel(LevelId level) {
     case LevelId::kTwinIsland:
       // 关卡 2 · 双岛快餐店：左右各一座 2x2 岛台，中间是通道；
       // 左岛备料与加热，右岛取料与装盘，出餐口在东墙，需要跨区跑动。
-      config.name = "Twin Island";
       config.spawn = {6.5f, 2.5f};
       config.spawn_p2 = {9.5f, 2.5f};
       config.time_limit = 150.0f;

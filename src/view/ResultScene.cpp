@@ -6,7 +6,6 @@
 
 #include "view/GameScene.h"
 #include "view/LevelCatalog.h"
-#include "view/LevelSelectScene.h"
 #include "view/MenuScene.h"
 
 USING_NS_CC;
@@ -231,7 +230,5 @@ void ResultScene::OnNextLevel(Ref*) {
 }
 
 void ResultScene::OnReturnMenu(Ref*) {
-  Director::getInstance()->replaceScene(MenuScene::createScene([] {
-    return static_cast<Scene*>(LevelSelectScene::createScene());
-  }));
+  Director::getInstance()->replaceScene(MenuScene::createScene());
 }
