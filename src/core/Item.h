@@ -1,5 +1,4 @@
-#ifndef TIMED_RESTAURANT_CORE_ITEM_H_
-#define TIMED_RESTAURANT_CORE_ITEM_H_
+#pragma once
 
 #include <cstddef>
 #include <memory>
@@ -124,5 +123,3 @@ class Plate : public Item {
 };
 
 }  // namespace restaurant
-
-#endif  // TIMED_RESTAURANT_CORE_ITEM_H_

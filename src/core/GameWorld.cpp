@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <utility>
 
 namespace restaurant {
 
@@ -194,7 +193,6 @@ void GameWorld::Reset() {
   }
 
   remaining_time_ = config_.time_limit;
-  map_ = KitchenMap(config_);
   InitPlayers();
   order_manager_->Reset();
   BuildStations(false);

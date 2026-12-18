@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <new>
 
+#include "core/LevelConfig.h"
 #include "view/GameScene.h"
 #include "view/LevelCatalog.h"
 
@@ -99,13 +100,18 @@ bool LevelSelectScene::init() {
   // 两张关卡卡片（y = 92 .. 492，高度 400px，卡片内部每一行均留足间距）
   const auto level_one = GetLevelPresentation(1);
   const auto level_two = GetLevelPresentation(2);
+  const auto level_one_config =
+      restaurant::LoadLevel(restaurant::LevelId::kStreetKitchen);
+  const auto level_two_config =
+      restaurant::LoadLevel(restaurant::LevelId::kTwinIsland);
   const float card_width = 460.0f;
   const float card_bottom = origin.y + footer_height + 32.0f;
   const float card_top = strip_bottom - 26.0f;
   const float left_x = center_x - 260.0f;
   const float right_x = center_x + 260.0f;
 
-  auto add_card = [&](const LevelPresentation& level, float card_cx,
+  auto add_card = [&](const LevelPresentation& level,
+                      const restaurant::LevelConfig& config, float card_cx,
                       const Color4B& accent) {
     const Color4F accent_f4(accent.r / 255.0f, accent.g / 255.0f,
                             accent.b / 255.0f, accent.a / 255.0f);
@@ -163,8 +169,8 @@ bool LevelSelectScene::init() {
     addChild(order_mix, 3);
 
     auto* goal = Label::createWithSystemFont(
-        "TARGET " + std::to_string(level.target_score) + "   |   TIME " +
-            std::to_string(static_cast<int>(level.duration_seconds)) + "s",
+        "TARGET " + std::to_string(config.target_score) + "   |   TIME " +
+            std::to_string(static_cast<int>(config.time_limit)) + "s",
         "Trebuchet MS", 17);
     goal->setAnchorPoint(Vec2(0.0f, 1.0f));
     goal->setPosition(lower.x + 26.0f, lower.y + 112.0f);
@@ -199,8 +205,8 @@ bool LevelSelectScene::init() {
     addChild(menu, 4);
   };
 
-  add_card(level_one, left_x, Color4B(105, 196, 136, 255));
-  add_card(level_two, right_x, Color4B(235, 139, 91, 255));
+  add_card(level_one, level_one_config, left_x, Color4B(105, 196, 136, 255));
+  add_card(level_two, level_two_config, right_x, Color4B(235, 139, 91, 255));
 
   // 底部返回按钮与快捷键提示（加投影确保无黑条时依然清晰）
   auto* back_label =

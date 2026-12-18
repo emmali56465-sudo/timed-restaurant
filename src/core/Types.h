@@ -1,5 +1,4 @@
-#ifndef TIMED_RESTAURANT_CORE_TYPES_H_
-#define TIMED_RESTAURANT_CORE_TYPES_H_
+#pragma once
 
 #include <cmath>
 #include <functional>
@@ -33,7 +32,6 @@ enum class ItemCategory {
 };
 
 enum class StationType {
-  kFloor,
   kWall,
   kCounter,
   kIngredientCrate,
@@ -151,8 +149,6 @@ class GameEventBus {
     listeners_.push_back(std::move(listener));
   }
 
-  void ClearListeners() { listeners_.clear(); }
-
   void Emit(const GameEvent& event) const {
     for (const auto& listener : listeners_) {
       if (listener) {
@@ -214,5 +210,3 @@ inline std::string ToString(RecipeId recipe_id) {
 }
 
 }  // namespace restaurant
-
-#endif  // TIMED_RESTAURANT_CORE_TYPES_H_

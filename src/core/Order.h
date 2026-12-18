@@ -1,5 +1,4 @@
-#ifndef TIMED_RESTAURANT_CORE_ORDER_H_
-#define TIMED_RESTAURANT_CORE_ORDER_H_
+#pragma once
 
 #include <algorithm>
 #include <cstddef>
@@ -83,7 +82,6 @@ class OrderManager {
   OrderServeOutcome TryServe(const Plate& plate, GameEventBus& event_bus);
 
   const std::vector<Order>& GetActiveOrders() const { return active_orders_; }
-  const RecipeBook& GetRecipeBook() const { return recipe_book_; }
 
   int GetTotalScore() const { return total_score_; }
   int GetCompletedCount() const { return completed_count_; }
@@ -120,5 +118,3 @@ class OrderManager {
 };
 
 }  // namespace restaurant
-
-#endif  // TIMED_RESTAURANT_CORE_ORDER_H_

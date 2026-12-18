@@ -2,15 +2,13 @@
 
 #include <string>
 
-// Presentation metadata shared by the menu, game HUD, and result screen.
-// Core gameplay settings remain owned by GameWorld/LevelConfig.
+// Display-only metadata shared by the menu, game HUD, and result screen.
+// Gameplay values such as target score and time limit come from LoadLevel().
 struct LevelPresentation {
   int id = 1;
   std::string name;
   std::string subtitle;
   std::string order_summary;
-  int target_score = 400;
-  float duration_seconds = 120.0f;
 };
 
 inline LevelPresentation GetLevelPresentation(int level_id) {
@@ -20,8 +18,6 @@ inline LevelPresentation GetLevelPresentation(int level_id) {
         "TWIN-ISLAND DINER",
         "Fast-food service across two prep islands",
         "Salad + Steak + Burger + Fries",
-        650,
-        150.0f,
     };
   }
 
@@ -30,7 +26,5 @@ inline LevelPresentation GetLevelPresentation(int level_id) {
       "CORNER BISTRO",
       "A compact U-shaped kitchen with a clockwise route",
       "Salad + Steak + Fries",
-      400,
-      120.0f,
   };
 }

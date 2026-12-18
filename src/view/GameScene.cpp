@@ -1,9 +1,7 @@
 #include "view/GameScene.h"
 
-#include <cctype>
 #include <cmath>
 #include <cstdio>
-#include <map>
 #include <new>
 #include <string>
 
@@ -72,43 +70,6 @@ Color4F StationColor(StationType type) {
     default:
       return Color4F(0.4f, 0.4f, 0.4f, 0.95f);
   }
-}
-
-std::string ItemText(const restaurant::Item* item) {
-  if (item == nullptr) {
-    return "";
-  }
-  if (item->GetCategory() == ItemCategory::kPlate) {
-    const auto* plate = static_cast<const restaurant::Plate*>(item);
-    if (plate->IsEmpty()) {
-      return "PLATE";
-    }
-    return "PLATE" + std::to_string(plate->GetSpecs().size());
-  }
-
-  const auto* ingredient = static_cast<const restaurant::Ingredient*>(item);
-  std::string text = restaurant::ToString(ingredient->GetType());
-  text = text.substr(0, 3);
-  for (auto& ch : text) {
-    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
-  }
-
-  char state = 'R';
-  switch (ingredient->GetState()) {
-    case IngredientState::kRaw:
-      state = 'R';
-      break;
-    case IngredientState::kChopped:
-      state = 'C';
-      break;
-    case IngredientState::kCooked:
-      state = 'K';
-      break;
-    case IngredientState::kBurnt:
-      state = 'B';
-      break;
-  }
-  return text + "-" + state;
 }
 
 // ---- 像素素材路径（Resources/sprites/） ----
@@ -252,17 +213,6 @@ ItemVisual ResolveItemVisual(const restaurant::Item* item,
   return {ItemSpritePath(item), ""};
 }
 
-cocos2d::Texture2D* GetTexture(const std::string& path) {
-  static std::map<std::string, cocos2d::Texture2D*> cache;
-  auto it = cache.find(path);
-  if (it != cache.end()) {
-    return it->second;
-  }
-  auto* texture = Director::getInstance()->getTextureCache()->addImage(path);
-  cache[path] = texture;
-  return texture;
-}
-
 void ApplyTexture(cocos2d::Sprite* sprite, const std::string& path) {
   if (sprite == nullptr) {
     return;
@@ -271,7 +221,7 @@ void ApplyTexture(cocos2d::Sprite* sprite, const std::string& path) {
     sprite->setVisible(false);
     return;
   }
-  auto* texture = GetTexture(path);
+  auto* texture = Director::getInstance()->getTextureCache()->addImage(path);
   if (texture == nullptr) {
     sprite->setVisible(false);
     return;
@@ -283,10 +233,6 @@ void ApplyTexture(cocos2d::Sprite* sprite, const std::string& path) {
 }
 
 }  // namespace
-
-Scene* GameScene::createScene() {
-  return createLevelScene(LevelId::kStreetKitchen, 1);
-}
 
 Scene* GameScene::createLevelScene(LevelId level, int player_count) {
   auto* scene = new (std::nothrow) GameScene();
@@ -344,11 +290,6 @@ bool GameScene::init() {
   const std::string header_name =
       player_count_ == 2 ? (presentation.name + " [2P]") : presentation.name;
   hud_->SetLevelHeader(level_number, header_name, world_->GetTargetScore());
-  hud_->SetLevelTimer(world_->GetRemainingTime(), world_->GetTimeLimit());
-  hud_->SetHint(
-      player_count_ == 2
-          ? "P1: WASD+Space/F+E | P2: Arrows+Enter/J+K | P/Esc: pause"
-          : "WASD Move | Space/J Interact | Hold E/K: prep | P/Esc: pause");
   hud_->BindEventBus(world_->GetEvents());
   hud_->SetPauseRequestHandler([this] { SetPaused(true); });
   hud_->SetResumeRequestHandler([this] { SetPaused(false); });
@@ -517,7 +458,6 @@ void GameScene::BuildFloor() {
 void GameScene::BuildStations() {
   const float w = tile_size_.width;
   const float h = tile_size_.height;
-  station_sprites_.clear();
   item_sprites_.clear();
   item_overlay_sprites_.clear();
   item_paths_.clear();
@@ -542,8 +482,6 @@ void GameScene::BuildStations() {
                                    corner + Vec2(w - 2, h - 2),
                                    StationColor(station->GetType()));
     }
-    station_sprites_.push_back(sprite);
-
     // 取料箱中心叠加对应食材缩略图，避免 4 个箱子长得完全一样
     const char* tag_text = StationLabel(station->GetType());
     if (station->GetType() == StationType::kIngredientCrate) {
@@ -934,8 +872,6 @@ void GameScene::update(float dt) {
     }
   }
 
-  hud_->ShowPauseOverlay(world_->GetState() ==
-                         restaurant::GameState::kPaused);
   UpdateHud();
 
   if (finish_requested_ ||

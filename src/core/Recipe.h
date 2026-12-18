@@ -1,5 +1,4 @@
-#ifndef TIMED_RESTAURANT_CORE_RECIPE_H_
-#define TIMED_RESTAURANT_CORE_RECIPE_H_
+#pragma once
 
 #include <optional>
 #include <string>
@@ -56,5 +55,3 @@ class RecipeBook {
 };
 
 }  // namespace restaurant
-
-#endif  // TIMED_RESTAURANT_CORE_RECIPE_H_
