@@ -17,9 +17,9 @@
 
 | 成员 | GitHub 账号 | 核心负责模块 |
 | :--- | :--- | :--- |
-| **成员 A** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、多态工位体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
-| **成员 B** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*`、油炸锅工位 `Fryer` 与薯条菜品扩展 |
-| **成员 C** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、27 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
+| **沈奕辰** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、多态工位体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
+| **徐若涵** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*`、油炸锅工位 `Fryer` 与薯条菜品扩展 |
+| **牛妤澄** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、27 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
 
 ---
 
@@ -290,3 +290,9 @@ sequenceDiagram
 > 1. 上表登记的是 **AI 辅助的代码与项目文档**。AI 生成或辅助生成的图片素材不属于代码，其逐文件来源已在 [Resources/CREDITS.md](../Resources/CREDITS.md) 单独登记。
 > 2. 上表编号与精简合并后的 [docs/ai_conversations.md](ai_conversations.md) 一一对应；该文档与源码、可执行程序一并提交。若同一段对话涉及多个模块，可在相关行引用同一编号。
 > 3. 团队成员已完整审阅、理解并测试上述 AI 辅助内容，可结合源码在答辩中独立解释其设计思路、模块交互与边界处理。
+### 6.2 AI 辅助开发说明
+本项目在架构设计、部分核心类实现、双人协作/界面美化与构建排错过程中使用了 AI 编程助手辅助，具体涉及模块如下：
+- 工程骨架与构建配置：`CMakeLists.txt`、`proj.mac/MacImeFix.mm`、`.clang-format`
+- 核心逻辑辅助：`src/core/Types.h`、`src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`src/core/Recipe.h/.cpp`、`src/core/Order.h/.cpp`、`src/core/GameWorld.cpp`（双人协作槽位扩展）、`tests/CoreLogicTests.cpp`
+- 界面表现与美术辅助：`src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp`（双人渲染与盘内食材显示优化）、以及 3 张 UI 背景图与像素精灵生成
+- 文档框架整理：`docs/design_plan.md`、`docs/team_plan.md`、`docs/project_report.md`、`docs/user_guide.md`
