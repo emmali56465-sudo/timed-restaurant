@@ -278,5 +278,3 @@ sequenceDiagram
 - 核心逻辑辅助：`src/core/Types.h`、`src/core/Item.h/.cpp`、`src/core/Station.h/.cpp`、`src/core/Recipe.h/.cpp`、`src/core/Order.h/.cpp`、`src/core/GameWorld.cpp`（双人协作槽位扩展）、`tests/CoreLogicTests.cpp`
 - 界面表现与美术辅助：`src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp`（双人渲染与盘内食材显示优化）、以及 3 张 UI 背景图与像素精灵生成
 - 文档框架整理：`docs/design_plan.md`、`docs/team_plan.md`、`docs/project_report.md`、`docs/user_guide.md`
-
-团队成员已完整审阅、理解并测试上述全部代码的执行逻辑、模块交互与边界条件，可结合源码在答辩中独立解释设计细节；相关 AI 对话记录将随期末材料一并提交。
