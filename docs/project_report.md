@@ -17,9 +17,9 @@
 
 | 成员 | GitHub 账号 | 核心负责模块 |
 | :--- | :--- | :--- |
-| **成员 A** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、多态工位体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
-| **成员 B** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*`、油炸锅工位 `Fryer` 与薯条菜品扩展 |
-| **成员 C** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、27 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
+| **沈奕辰** | `emmali56465-sudo` | 公共接口 `Types.h`、物品体系 `Item.*`、多态工位体系 `Station.*`、菜谱匹配 `Recipe.*`、订单调度与连击 `Order.*`、核心单元测试 `CoreLogicTests.cpp`、技术文档与 macOS 构建/输入法适配 |
+| **徐若涵** | `Sissi-Cora` | 角色物理碰撞 `Player.*`、网格地图 `KitchenMap.*`、双关卡配置与自检 `LevelConfig.*`、世界协调器 `GameWorld.*`、结算快照 `GameResult.h`、主游戏场景渲染与动画 `GameScene.*`、油炸锅工位 `Fryer` 与薯条菜品扩展 |
+| **牛妤澄** | `sina-hihihi` | 主菜单 `MenuScene.*`、选关界面 `LevelSelectScene.*`、结算界面 `ResultScene.*`、顶部多订单 HUD 与暂停遮罩 `HudLayer.*`、27 张精灵素材绘制与许可登记 `Resources/CREDITS.md`、Windows 平台适配 |
 
 ---
 
