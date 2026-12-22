@@ -272,6 +272,24 @@ sequenceDiagram
 - 第三方引擎 **Cocos2d-x 4.0（MIT License）** 及官方预编译依赖单独存放于 `third_party/cocos2d/`，与团队编写的 `src/` 目录严格分离。
 - 项目使用的全部 34 张 PNG 素材（2 张厨房地板贴图、29 张像素精灵图、3 张 UI 场景背景图）及跨平台系统字体均已逐条登记来源、用途与许可于 [Resources/CREDITS.md](../Resources/CREDITS.md)。
 
+### 6.2 AI 辅助开发与代码对应说明
+
+本项目在架构设计、部分核心类实现、双人协作扩展、界面表现优化、构建排错和文档框架整理过程中使用了 AI 编程助手辅助。下表按“对话记录编号—模块—涉及文件—AI 辅助范围”建立对应关系，便于期末核查：
+
+| 对话记录编号 | 模块 | 涉及文件 | AI 辅助范围 |
+| :--- | :--- | :--- | :--- |
+| `AI-01` | 工程骨架与构建配置 | `CMakeLists.txt`、`proj.mac/MacImeFix.mm`、`.clang-format` | 工程配置、跨平台构建及输入法兼容排错 |
+| `AI-02` | 工位多态体系 | `src/core/Station.h`、`src/core/Station.cpp` | 工位基类及加工、烧焦、装盘等交互逻辑辅助实现 |
+| `AI-03` | 菜谱与订单系统 | `src/core/Recipe.h`、`src/core/Recipe.cpp`、`src/core/Order.h`、`src/core/Order.cpp` | 菜谱匹配、订单调度、计分与连击逻辑辅助实现 |
+| `AI-04` | 世界协调器 | `src/core/GameWorld.h`、`src/core/GameWorld.cpp` | 双人协作槽位扩展及配套状态接口调整 |
+| `AI-05` | 核心逻辑单元测试 | `tests/CoreLogicTests.cpp` | 规则边界、工位流程、订单与暂停重开等测试用例辅助编写 |
+| `AI-06` | 界面场景表现 | `src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp` | 场景排版、双人渲染、盘内食材显示与交互反馈优化 |
+| `AI-07` | 项目文档框架 | `docs/team_plan.md`、`docs/project_report.md` | 团队分工、项目总结与文档框架整理 |
+
+> 说明：
+> 1. 上表登记的是 **AI 辅助的代码与项目文档**。AI 生成或辅助生成的图片素材不属于代码，其逐文件来源已在 [Resources/CREDITS.md](../Resources/CREDITS.md) 单独登记。
+> 2. 上表编号与精简合并后的 [docs/ai_conversations.md](ai_conversations.md) 一一对应；该文档与源码、可执行程序一并提交。若同一段对话涉及多个模块，可在相关行引用同一编号。
+> 3. 团队成员已完整审阅、理解并测试上述 AI 辅助内容，可结合源码在答辩中独立解释其设计思路、模块交互与边界处理。
 ### 6.2 AI 辅助开发说明
 本项目在架构设计、部分核心类实现、双人协作/界面美化与构建排错过程中使用了 AI 编程助手辅助，具体涉及模块如下：
 - 工程骨架与构建配置：`CMakeLists.txt`、`proj.mac/MacImeFix.mm`、`.clang-format`
