@@ -53,7 +53,7 @@ git log --all --format='%h %an <%ae> %ad' --date=short
 
 GitHub 端可查看仓库 `Insights → Contributors`，或直接查看提交列表中各提交的作者头像与账号链接。
 
-## 4. 待组内补充
+## 4. 说明
 
 - A:沈奕辰2553105
 - B:徐若涵2551261
