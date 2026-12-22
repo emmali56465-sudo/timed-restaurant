@@ -4,6 +4,7 @@
 
 ## 文档索引
 - 期末项目设计文档：[docs/project_report.md](docs/project_report.md)
+- AI 辅助开发对话记录（精简合并版）：[docs/ai_conversations.md](docs/ai_conversations.md)
 - 游戏使用与操作教程：[docs/user_guide.md](docs/user_guide.md)
 - 架构与玩法设计：[docs/design_plan.md](docs/design_plan.md)
 - 三人团队分工与协作规范：[docs/team_plan.md](docs/team_plan.md)

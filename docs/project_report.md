@@ -279,15 +279,14 @@ sequenceDiagram
 | 对话记录编号 | 模块 | 涉及文件 | AI 辅助范围 |
 | :--- | :--- | :--- | :--- |
 | `AI-01` | 工程骨架与构建配置 | `CMakeLists.txt`、`proj.mac/MacImeFix.mm`、`.clang-format` | 工程配置、跨平台构建及输入法兼容排错 |
-| `AI-02` | 公共类型与物品体系 | `src/core/Types.h`、`src/core/Item.h`、`src/core/Item.cpp` | 公共数据结构、食材状态与餐盘操作辅助实现 |
-| `AI-03` | 工位多态体系 | `src/core/Station.h`、`src/core/Station.cpp` | 工位基类及加工、烧焦、装盘等交互逻辑辅助实现 |
-| `AI-04` | 菜谱与订单系统 | `src/core/Recipe.h`、`src/core/Recipe.cpp`、`src/core/Order.h`、`src/core/Order.cpp` | 菜谱匹配、订单调度、计分与连击逻辑辅助实现 |
-| `AI-05` | 世界协调器 | `src/core/GameWorld.h`、`src/core/GameWorld.cpp` | 双人协作槽位扩展及配套状态接口调整 |
-| `AI-06` | 核心逻辑单元测试 | `tests/CoreLogicTests.cpp` | 规则边界、工位流程、订单与暂停重开等测试用例辅助编写 |
-| `AI-07` | 界面场景表现 | `src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp` | 场景排版、双人渲染、盘内食材显示与交互反馈优化 |
-| `AI-08` | 项目文档框架 | `docs/design_plan.md`、`docs/team_plan.md`、`docs/project_report.md`、`docs/user_guide.md` | 文档结构、规则说明与图表框架整理 |
+| `AI-02` | 工位多态体系 | `src/core/Station.h`、`src/core/Station.cpp` | 工位基类及加工、烧焦、装盘等交互逻辑辅助实现 |
+| `AI-03` | 菜谱与订单系统 | `src/core/Recipe.h`、`src/core/Recipe.cpp`、`src/core/Order.h`、`src/core/Order.cpp` | 菜谱匹配、订单调度、计分与连击逻辑辅助实现 |
+| `AI-04` | 世界协调器 | `src/core/GameWorld.h`、`src/core/GameWorld.cpp` | 双人协作槽位扩展及配套状态接口调整 |
+| `AI-05` | 核心逻辑单元测试 | `tests/CoreLogicTests.cpp` | 规则边界、工位流程、订单与暂停重开等测试用例辅助编写 |
+| `AI-06` | 界面场景表现 | `src/view/MenuScene.cpp`、`src/view/LevelSelectScene.cpp`、`src/view/ResultScene.cpp`、`src/view/GameScene.cpp` | 场景排版、双人渲染、盘内食材显示与交互反馈优化 |
+| `AI-07` | 项目文档框架 | `docs/team_plan.md`、`docs/project_report.md` | 团队分工、项目总结与文档框架整理 |
 
 > 说明：
 > 1. 上表登记的是 **AI 辅助的代码与项目文档**。AI 生成或辅助生成的图片素材不属于代码，其逐文件来源已在 [Resources/CREDITS.md](../Resources/CREDITS.md) 单独登记。
-> 2. 上表编号用于与期末提交的 AI 对话记录对应。提交时请将实际对话记录按 `AI-01`～`AI-08` 编号归档（例如 `docs/ai_conversations/AI-01-build.md`），并与源码、可执行程序一并提交；若同一段对话涉及多个模块，可在相关行引用同一编号。
+> 2. 上表编号与精简合并后的 [docs/ai_conversations.md](ai_conversations.md) 一一对应；该文档与源码、可执行程序一并提交。若同一段对话涉及多个模块，可在相关行引用同一编号。
 > 3. 团队成员已完整审阅、理解并测试上述 AI 辅助内容，可结合源码在答辩中独立解释其设计思路、模块交互与边界处理。
