@@ -1,17 +1,17 @@
 # 贡献记录与提交说明
 
 > 用途：对应课程要求「必须使用 Git 进行版本控制……请保留每位成员的提交记录，该记录将作为核查个人贡献的依据」。
-> 统计时间：2026-12-08 ｜ 统计范围：仓库全部历史（含已合并分支），共 47 个提交。
+> 统计时间：2026-12-22 ｜ 统计范围：`main` 分支全部历史（截至提交 `81d0b37`，含已合并分支与 PR #1 ~ #16，不含本次文档更新提交），共 **77 个提交**（不含合并提交为 **55 个**）。
 
 ## 1. 账号与提交对应关系
 
-| GitHub 账号 | 提交作者邮箱 | 提交数 | 提交时间范围 |
-| :--- | :--- | :---: | :--- |
-| [Sissi-Cora](https://github.com/Sissi-Cora) | `312100297+Sissi-Cora@users.noreply.github.com`（2026-12-07 起）<br>`dd_7010@163.com`（网页端合并 PR 时使用）<br>`sissi-cora@example.invalid`（2026-12-02 ~ 12-04 的历史提交，见 §2） | 18 | 2026-12-02 ~ 12-08 |
-| [sina-hihihi](https://github.com/sina-hihihi) | `2076623690@qq.com` | 19 | 2026-12-02 ~ 12-08 |
-| [emmali56465-sudo](https://github.com/emmali56465-sudo) | `emmali56465@gmail.com`<br>`emmali56465-sudo@users.noreply.github.com` | 10 | 2026-12-01 ~ 12-08 |
+| 成员姓名 | GitHub 账号 | 角色分工 | 提交作者邮箱 | 含合并提交数 | 不含合并提交数 | 提交时间范围 |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| 沈奕辰 | [emmali56465-sudo](https://github.com/emmali56465-sudo) | 成员 A（核心规则 / 单元测试 / 2P & 外带扩展 / 文档） | `emmali56465-sudo@users.noreply.github.com`<br>`emmali56465@gmail.com` | 30 | 23 | 2026-12-01 ~ 12-21 |
+| 徐若涵 | [Sissi-Cora](https://github.com/Sissi-Cora) | 成员 B（地图碰撞 / 世界引擎 / 主场景 / 油炸锅与薯条） | `312100297+Sissi-Cora@users.noreply.github.com`（2026-12-07 起）<br>`dd_7010@163.com`（网页端合并 PR 时使用）<br>`sissi-cora@example.invalid`（2026-12-02 ~ 12-04 历史提交，见 §2） | 23 | 20 | 2026-12-02 ~ 12-16 |
+| 牛妤澄 | [sina-hihihi](https://github.com/sina-hihihi) | 成员 C（全流程 UI / HUD / 素材许可 / Windows 适配） | `2076623690@qq.com` | 24 | 12 | 2026-12-02 ~ 12-18 |
 
-上表为含合并提交的统计。去掉合并提交后：Sissi-Cora 15 个、sina-hihihi 10 个、emmali56465-sudo 8 个。
+上表统计截至提交 `81d0b37`（含合并共 77 个：沈奕辰 30、牛妤澄 24、徐若涵 23；不含合并共 55 个：沈奕辰 23、徐若涵 20、牛妤澄 12）。
 
 > 提交时间为各提交中记录的作者时间（emmali56465-sudo 的提交记录在东八区以外的时区，日期以其本地时间为准）。
 
@@ -53,6 +53,6 @@ git log --all --format='%h %an <%ae> %ad' --date=short
 
 GitHub 端可查看仓库 `Insights → Contributors`，或直接查看提交列表中各提交的作者头像与账号链接。
 
-## 4. 待组内补充
+## 4. 说明
 
-- 每位成员的真实姓名与学号（需与课程共享文档的分组登记信息一致）。
+- 成员姓名已与 `docs/project_report.md` 同步（沈奕辰 / 徐若涵 / 牛妤澄）；学号信息以课程共享分组登记表为准。
